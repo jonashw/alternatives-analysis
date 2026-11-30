@@ -4,7 +4,7 @@
 // Pure: no DOM, no storage. The page shows every string from a set as text, never as HTML.
 // The format is documented in toolkit/README.md ("Try it with your own criteria") and criteria.schema.json.
 
-export const LIMITS = { criteria: 40, alternatives: 12, parts: 12, gates: 12, text: 300, image: 20000, json: 40000, link: 2000 };
+export const LIMITS = { criteria: 40, alternatives: 12, parts: 12, gates: 12, text: 300, questions: 6, image: 20000, json: 40000, link: 2000 };
 const IMAGE = /^(https:\/\/\S+|data:image\/(png|jpeg|gif|webp|svg\+xml);base64,[A-Za-z0-9+\/=]+)$/;
 const DRAFT = /^NEW[0-9]{1,3}$/;
 
@@ -72,13 +72,15 @@ export const check = json => {
     if (v.length > LIMITS.text) err(where + ' is ' + v.length + ' characters; the limit is ' + LIMITS.text + '.');
     return v.trim();
   };
-  const known = ['title', 'key', 'question', 'more', 'noun', 'criteria', 'alternatives', 'draftWeights', 'gates', 'parts'];
+  const known = ['title', 'key', 'question', 'more', 'noun', 'sort', 'questions', 'criteria', 'alternatives', 'draftWeights', 'gates', 'parts'];
   Object.keys(json).filter(k => !known.includes(k)).forEach(k => warnings.push('Left out "' + k + '": the page doesn\'t use it from a pasted set.'));
 
   const out = {};
   out.title = text(json.title, 'title', true);
   if (json.key !== undefined) { if (typeof json.key === 'string' && KEY.test(json.key)) out.key = json.key; else err('key must be 1 to 40 letters, digits, "-" or "_".'); }
   for (const k of ['question', 'more', 'noun']) { const v = text(json[k], k); if (v !== undefined) out[k] = v; }
+  // A list can open with the Sort step (must-have, want, not needed) before any options exist.
+  if (json.sort !== undefined) { if (json.sort === true) out.sort = true; else err('sort must be true, or left out.'); }
 
   const crit = json.criteria;
   if (!Array.isArray(crit) || crit.length < 2) { err('criteria must be a list of at least 2.'); return { data: null, errors, warnings }; }
@@ -100,6 +102,10 @@ export const check = json => {
     }
     // A draft the owner added on the page ("NEW1"): naming it here carries the draft's sorting and answers over to this id.
     if (c.fromDraft !== undefined) { if (typeof c.fromDraft === 'string' && DRAFT.test(c.fromDraft)) o.fromDraft = c.fromDraft; else err(where + '.fromDraft must be a draft id such as "NEW1".'); }
+    // Sorting helps: what falling short on it means, in plain words; a deadline flag; the pass score as a must-have (default 3).
+    const fall = text(c.fall, where + '.fall'); if (fall !== undefined) o.fall = fall;
+    if (c.deadline !== undefined) { if (c.deadline === true) o.deadline = true; else err(where + '.deadline must be true, or left out.'); }
+    if (c.floor !== undefined) { if ([1, 2, 3, 4, 5].includes(c.floor)) o.floor = c.floor; else err(where + '.floor must be a whole number from 1 to 5.'); }
     if (c.scores !== undefined) o.scores = c.scores;
     return o;
   });
@@ -125,6 +131,14 @@ export const check = json => {
       return { id: g && g.id, name: text(g && g.name, where + '[' + i + '].name', true) }; });
   };
 
+  // Other yes-or-no questions for the Sort step, each answer saying what it does: { id, text, a, aMeans, b, bMeans }.
+  if (json.questions !== undefined) {
+    if (!Array.isArray(json.questions) || json.questions.length > LIMITS.questions) err('questions must be a list of at most ' + LIMITS.questions + '.');
+    else out.questions = json.questions.map((q, i) => { const w = 'questions[' + i + ']';
+      if (!q || !okId(q.id)) err(w + '.id must be a short code like the criteria ids.');
+      return { id: q && q.id, text: text(q && q.text, w + '.text', true), a: text(q && q.a, w + '.a', true), aMeans: text(q && q.aMeans, w + '.aMeans', true),
+        b: text(q && q.b, w + '.b', true), bMeans: text(q && q.bMeans, w + '.bMeans', true) }; });
+  }
   if (json.alternatives !== undefined && json.parts !== undefined) err('Use alternatives (one decision) or parts (a parent with parts), not both.');
   if (json.alternatives !== undefined) {
     out.alternatives = optionList(json.alternatives, 'alternatives');

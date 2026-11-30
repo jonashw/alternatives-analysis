@@ -11,6 +11,12 @@
     "question": { "$ref": "#/$defs/text", "description": "List only: the question on each pair. Default \"Which matters more to you?\"." },
     "more": { "$ref": "#/$defs/text", "description": "List only: as in \"Last time you said: X matters more\". Default \"matters more\"." },
     "noun": { "$ref": "#/$defs/text", "description": "List only: what the items are, plural. Default \"criteria\"." },
+    "sort": { "const": true, "description": "Optional, for a list without alternatives: open with the Sort step (must-have, want, not sure, not needed) before any options exist." },
+    "questions": {
+      "type": "array", "maxItems": 6, "description": "Optional. Other yes-or-no questions, asked in their own step on the Sort page, each answer saying what it does.",
+      "items": { "type": "object", "required": ["id", "text", "a", "aMeans", "b", "bMeans"], "additionalProperties": false,
+        "properties": { "id": { "$ref": "#/$defs/id" }, "text": { "$ref": "#/$defs/text" }, "a": { "$ref": "#/$defs/text" }, "aMeans": { "$ref": "#/$defs/text" }, "b": { "$ref": "#/$defs/text" }, "bMeans": { "$ref": "#/$defs/text" } } }
+    },
     "criteria": {
       "type": "array", "minItems": 2, "maxItems": 40,
       "items": {
@@ -22,6 +28,9 @@
           "scores": { "$ref": "#/$defs/scores", "description": "One decision only: one score per alternative, in order, 0 to 5 (1 poor, 5 excellent)." },
           "director": { "const": true, "description": "Optional. Scored on the page with one tap per option instead of by scores." },
           "image": { "type": "string", "maxLength": 20000, "pattern": "^(https://\\S+|data:image/(png|jpeg|gif|webp|svg\\+xml);base64,[A-Za-z0-9+/=]+)$", "description": "Optional. A small picture shown on the requirement's row: an https address or a data:image URI." },
+          "fall": { "$ref": "#/$defs/text", "description": "Optional. What falling short on this requirement means, in plain words, shown on the Sort step." },
+          "deadline": { "const": true, "description": "Optional. The requirement is a date. As a must-have, the Sort step warns that a date can steer a long-term choice." },
+          "floor": { "type": "integer", "minimum": 1, "maximum": 5, "description": "Optional. The score an option needs to pass this requirement as a must-have. Default 3; the owner can change it on the page." },
           "fromDraft": { "type": "string", "pattern": "^NEW[0-9]{1,3}$", "description": "Optional. The draft id (NEW1) the owner gave this requirement with Add requirement on the page; the draft's sorting and answers carry over to this id." }
         },
         "additionalProperties": false
