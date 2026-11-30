@@ -128,3 +128,15 @@ test('one decision can carry gates with a result per alternative', () => {
   assert.ok(check({ ...base, gates: [{ id: 'LEGAL', name: 'x', pass: [1] }] }).errors[0].includes('gates[0].pass'));
   assert.ok(check({ title: 't', criteria: base.criteria.map(({ scores, ...c }) => c), gates: [{ id: 'G', name: 'g' }] }).warnings.some(w => w.includes('"gates"')));
 });
+
+test('a criterion may carry a small picture and the draft it came from', () => {
+  const pic = 'data:image/png;base64,iVBORw0KGgo=';
+  const set = { title: 'T', criteria: [{ id: 'A', name: 'Site A', image: pic }, { id: 'R2', name: 'Site B', image: 'https://example.test/b.png', fromDraft: 'NEW1' }] };
+  const got = check(set);
+  assert.deepEqual(got.errors, []);
+  assert.equal(got.data.criteria[0].image, pic);
+  assert.equal(got.data.criteria[1].fromDraft, 'NEW1');
+  assert.ok(check({ ...set, criteria: [{ id: 'A', name: 'a', image: 'javascript:alert(1)' }, set.criteria[1]] }).errors.length, 'only https or data:image');
+  assert.ok(check({ ...set, criteria: [{ id: 'A', name: 'a', image: 'http://example.test/a.png' }, set.criteria[1]] }).errors.length, 'no plain http');
+  assert.ok(check({ ...set, criteria: [{ id: 'A', name: 'a', fromDraft: 'R1' }, set.criteria[1]] }).errors.length, 'a draft id looks like NEW1');
+});

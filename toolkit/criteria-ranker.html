@@ -142,6 +142,43 @@ button.was{border:2px dashed var(--ask)}
 .own-msg .bad{color:var(--win);font-weight:600}
 input.link{width:100%;box-sizing:border-box;font:inherit;font-size:.85rem;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px}
 a{color:var(--accent)}
+/* Three views of one run: Sort the requirements, Rank the wants, the Result. The view is a segmented control (state), never buttons. */
+.views{position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0}
+.views .seg{display:flex;width:100%;max-width:560px}
+.views .seg label{flex:1 1 0}
+.views .seg span{min-height:44px;padding:0 10px;white-space:nowrap}
+body[data-view="sort"] #ask-panel,body[data-view="sort"] .cols,body[data-view="sort"] #scores-panel{display:none!important}
+body[data-view="rank"] #sort-panel,body[data-view="result"] #sort-panel,body[data-view="result"] #ask-panel,body[data-view="result"] #rank-panel{display:none!important}
+body[data-view="rank"] #scores-panel{display:none!important}
+body[data-view="result"] .cols{grid-template-columns:minmax(0,1fr)}
+@media (max-width:859px){body[data-view="rank"] #side-col{display:none!important}}
+/* Sorting rows: the row stays where it is when a choice changes, so the list never jumps under a finger. */
+ul.sort{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.srow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 10px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--bg)}
+.srow.last{border-color:var(--accent)}
+.srow .seg{grid-column:1 / -1;display:flex;width:100%;max-width:420px}
+.srow .seg label{flex:1 1 0}
+.srow .seg span{padding:0 8px;white-space:nowrap;min-height:40px}
+.srow .tag{font-size:.78rem;font-weight:600;color:var(--ask);margin-left:6px}
+.srow .txt{min-width:0}
+.thumb{width:44px;height:44px;border-radius:6px;object-fit:cover;background:var(--line);display:block}
+.item .thumb{width:32px;height:32px}
+.nothumb{width:0}
+.pending{border-style:dashed}
+/* The status line: always visible at the bottom. Plain counts in words; no bars, streaks or percents. */
+body.has-status{padding-bottom:calc(132px + env(safe-area-inset-bottom,0px))}
+.status{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--panel);border-top:1px solid var(--line);
+  padding:8px max(16px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.status .in{max-width:1040px;margin:0 auto;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:space-between}
+.status .counts{font-weight:600;font-variant-numeric:tabular-nums}
+.status .measure{font-size:.85rem;color:var(--muted)}
+.status .acts{display:flex;gap:8px;align-items:center}
+.status button{min-height:44px}
+dialog{border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--fg);padding:16px;width:min(560px,calc(100vw - 32px));box-sizing:border-box}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog .stack{display:flex;flex-direction:column;gap:10px}
+dialog .seg{display:flex;max-width:320px}
+dialog .seg label{flex:1 1 0}
 </style>
 
 <div class="wrap">
@@ -149,6 +186,24 @@ a{color:var(--accent)}
     <h1 id="title"></h1>
     <p class="lede" id="lede"></p>
   </header>
+
+  <nav class="views" id="views" aria-label="Steps" hidden>
+    <div class="seg" role="radiogroup" aria-label="Show">
+      <label><input type="radio" name="view" value="sort" id="view-sort"><span>Sort</span></label>
+      <label><input type="radio" name="view" value="rank" id="view-rank"><span>Rank wants</span></label>
+      <label><input type="radio" name="view" value="result" id="view-result"><span>Result</span></label>
+    </div>
+  </nav>
+
+  <!-- Sort: every requirement once, each a must-have, a want or not needed. Every choice can be changed back. -->
+  <section class="panel" id="sort-panel" aria-labelledby="h-sort" hidden>
+    <h2 id="h-sort">Sort the requirements</h2>
+    <p class="small">For each one, choose <strong>Must-have</strong> (an option that fails it is out), <strong>Want</strong> (it gets ranked and weighed) or <strong>Not needed</strong>. You can change any choice later, here or in the middle of the questions; answers you already gave are kept.</p>
+    <div id="fixed-gates" hidden></div>
+    <ul class="sort" id="sort-list"></ul>
+    <div class="row" id="sort-rest-row" hidden><button id="sort-rest" type="button">Make the rest wants</button></div>
+    <details id="sort-dropped" hidden><summary id="sort-dropped-sum"></summary><ul class="sort" id="sort-dropped-list" style="margin-top:8px"></ul></details>
+  </section>
 
   <!-- Shown on the hosted example page only. A copy with its own DATA hides it and ignores #data= links. -->
   <section class="panel" id="own-panel" aria-labelledby="h-own" hidden>
@@ -170,7 +225,7 @@ a{color:var(--accent)}
     </details>
   </section>
 
-  <section class="panel" aria-labelledby="h-ask">
+  <section class="panel" aria-labelledby="h-ask" id="ask-panel">
     <h2 id="h-ask">Answer questions instead of dragging</h2>
     <div id="ask-idle" class="ask">
       <p class="done-line" id="ask-done" role="status"></p>
@@ -188,6 +243,7 @@ a{color:var(--accent)}
         <button id="ask-reopen" class="icon" type="button" hidden aria-label="Back to the last question" title="Back to the last question"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         <button id="ask-review" type="button" hidden title="Go through my answers one by one">Review answers</button>
         <button id="ask-resume" class="primary" type="button" hidden>Carry on</button>
+        <button id="ask-place" class="primary" type="button" hidden>Place the new wants</button>
         <button id="ask-start" type="button">Start the questions</button>
       </div>
       <details class="small" id="ask-replay"><summary>Paste a run you copied earlier</summary>
@@ -219,10 +275,11 @@ a{color:var(--accent)}
   </section>
 
   <div class="cols">
-    <section class="panel" aria-labelledby="h-rank">
+    <section class="panel" aria-labelledby="h-rank" id="rank-panel">
       <h2 id="h-rank">Your ranking</h2>
       <p class="small" id="rank-help">Drag by the handle, or use the arrows. Purple notes mark the spots the analyst was unsure about.</p>
       <ol class="rank" id="rank"></ol>
+      <div id="pending-box" hidden><p class="small" id="pending-text"></p><ul class="sort" id="pending-list"></ul></div>
       <fieldset id="curve-box">
         <legend>How steeply should the weights fall from top to bottom?</legend>
         <label class="opt"><input type="radio" name="curve" id="curve-roc" value="roc" checked> Steep (top items dominate)</label>
@@ -233,7 +290,7 @@ a{color:var(--accent)}
       </div>
     </section>
 
-    <div style="display:flex;flex-direction:column;gap:20px;min-width:0">
+    <div style="display:flex;flex-direction:column;gap:20px;min-width:0" id="side-col">
       <section class="panel" aria-labelledby="h-gates" id="gates-panel" hidden>
         <h2 id="h-gates">Gates every part must pass</h2>
         <p class="small" id="gates-help">Set once here and binding on every part. An option that fails any gate is vetoed: it stays visible but is not scored.</p>
@@ -268,6 +325,33 @@ a{color:var(--accent)}
     </details>
   </section>
 </div>
+
+<div class="status" id="status" role="status" aria-live="polite" hidden>
+  <div class="in">
+    <div><div class="counts" id="st-counts"></div><div class="measure" id="st-measure"></div></div>
+    <div class="acts"><button id="st-undo" type="button" hidden>Undo</button><button id="st-add" class="primary" type="button">Add requirement</button></div>
+  </div>
+</div>
+
+<!-- Add requirement: a draft joins the list at once; Claude in the thread then writes it up and adds it to the analysis. -->
+<dialog id="add-dlg" aria-labelledby="h-add">
+  <div class="stack" id="add-form">
+    <h2 id="h-add">Add a requirement</h2>
+    <p class="small">Say what's missing in your own words. It joins the list now as a draft, so you can keep going. Then send it to Claude in the thread: Claude asks a few follow-up questions, writes it up with its number and source, and adds it to the analysis.</p>
+    <textarea id="add-text" maxlength="300" rows="3" aria-label="What's missing"></textarea>
+    <div class="seg" role="radiogroup" aria-label="Must-have or want">
+      <label><input type="radio" name="add-kind" value="must"><span>Must-have</span></label>
+      <label><input type="radio" name="add-kind" value="want"><span>Want</span></label>
+    </div>
+    <div class="row"><button id="add-go" class="primary" type="button" disabled>Add to the list</button><button id="add-cancel" type="button">Cancel</button></div>
+  </div>
+  <div class="stack" id="add-sent" hidden>
+    <h2 id="add-sent-h">Added</h2>
+    <p class="small">Copy this message and paste it into the thread for this analysis. Claude takes it from there and republishes this page at the same link; your sorting and answers carry over.</p>
+    <textarea id="add-msg" readonly rows="7" aria-label="Message for Claude"></textarea>
+    <div class="row"><button id="add-copy" class="primary" type="button">Copy the message for Claude</button><button id="add-done" type="button">Done</button><span class="small" id="add-copied" role="status"></span></div>
+  </div>
+</dialog>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.2/Sortable.min.js"></script>
 <script>
@@ -560,7 +644,9 @@ const Custom = (() => {
 // Pure: no DOM, no storage. The page shows every string from a set as text, never as HTML.
 // The format is documented in toolkit/README.md ("Try it with your own criteria") and criteria.schema.json.
 
-const LIMITS = { criteria: 40, alternatives: 12, parts: 12, gates: 12, text: 300, json: 40000, link: 2000 };
+const LIMITS = { criteria: 40, alternatives: 12, parts: 12, gates: 12, text: 300, image: 20000, json: 40000, link: 2000 };
+const IMAGE = /^(https:\/\/\S+|data:image\/(png|jpeg|gif|webp|svg\+xml);base64,[A-Za-z0-9+\/=]+)$/;
+const DRAFT = /^NEW[0-9]{1,3}$/;
 
 // Ids go into answer text such as "COST > EASE", so they hold no spaces, commas, ">" or "=".
 // A name that Object already has (constructor, toString) would clash with the page's lookup tables.
@@ -647,6 +733,13 @@ const check = json => {
     const o = { id: c.id, name: text(c.name, where + '.name', true) };
     const note = text(c.note, where + '.note'); if (note !== undefined) o.note = note;
     if (c.director === true) o.director = true;
+    // An optional small picture for the requirement's row: an https address or a data:image URI. Shown as an <img>, never as HTML.
+    if (c.image !== undefined) {
+      if (typeof c.image === 'string' && c.image.length <= LIMITS.image && IMAGE.test(c.image)) o.image = c.image;
+      else err(where + '.image must be an https:// address or a data:image/... URI, at most ' + LIMITS.image + ' characters.');
+    }
+    // A draft the owner added on the page ("NEW1"): naming it here carries the draft's sorting and answers over to this id.
+    if (c.fromDraft !== undefined) { if (typeof c.fromDraft === 'string' && DRAFT.test(c.fromDraft)) o.fromDraft = c.fromDraft; else err(where + '.fromDraft must be a draft id such as "NEW1".'); }
     if (c.scores !== undefined) o.scores = c.scores;
     return o;
   });
@@ -819,7 +912,24 @@ const PARTS_EXAMPLE = {
 const OPEN = /^example-/.test(DATA.key || "");
 const FROM_LINK = OPEN ? Custom.fromFragment(location.hash) : null;   // null when the link carries no set
 const CUSTOM = FROM_LINK && FROM_LINK.data;
-const D = CUSTOM || (new URLSearchParams(location.search).get("example") === "parts" ? PARTS_EXAMPLE : DATA);
+const D0 = CUSTOM || (new URLSearchParams(location.search).get("example") === "parts" ? PARTS_EXAMPLE : DATA);
+// Where this set's answers are saved. A pasted set saves under its own key (its key plus a hash of its ids), so a link never lands on another set's answers.
+const SKEY = CUSTOM ? Custom.storageKey(CUSTOM) : (D0.key || "default");
+const KEY = "rank-order-" + SKEY;
+// Sorting: each requirement is a must-have, a want, not needed, or still open. Drafts are requirements the owner added on the page.
+// { kinds: { id: "must" | "want" | "drop" }, hist: [{ id, from, to }], drafts: [{ id, name }], view, last }
+let SORTED = { kinds: {}, hist: [], drafts: [], view: "", last: "" };
+try { const x = JSON.parse(localStorage.getItem(KEY + "-sort") || "null"); if (x && typeof x === "object") SORTED = { ...SORTED, ...x,
+  kinds: x.kinds && typeof x.kinds === "object" ? x.kinds : {}, hist: Array.isArray(x.hist) ? x.hist : [], drafts: Array.isArray(x.drafts) ? x.drafts : [] }; } catch (e) {}
+// A draft the analysis has since taken in (a criterion with fromDraft: "NEW1") hands its sorting and answers to the new id, once.
+D0.criteria.filter(c => c.fromDraft && SORTED.drafts.some(d => d.id === c.fromDraft)).forEach(c => {
+  const from = JSON.stringify(c.fromDraft), to = JSON.stringify(c.id);
+  ["", "-record", "-live", "-gates"].forEach(sfx => { try { const v = localStorage.getItem(KEY + sfx); if (v) localStorage.setItem(KEY + sfx, v.split(from).join(to)); } catch (e) {} });
+  SORTED = JSON.parse(JSON.stringify(SORTED).split(from).join(to));
+  SORTED.drafts = SORTED.drafts.filter(d => d.id !== c.id);
+});
+const D = { ...D0, criteria: D0.criteria.concat(SORTED.drafts.filter(d => d && typeof d.id === "string" && /^NEW[0-9]{1,3}$/.test(d.id) && !D0.criteria.some(c => c.id === d.id))
+  .map(d => ({ id: d.id, name: String(d.name || "").slice(0, 300), draft: true }))) };
 
 // Normalize both shapes into parts. A single decision is one unnamed part.
 const PARTS = D.parts ? D.parts : !(D.alternatives || []).length ? [] : [{ id: "", name: "", alternatives: D.alternatives,
@@ -837,37 +947,41 @@ if (MULTI && document.title === "Criteria Ranker") document.title = "Criteria Ra
 // An upgraded older ranker keeps its own heading and intro; otherwise they come from DATA.
 if (!document.getElementById("title").textContent.trim()) document.getElementById("title").textContent = D.title || "Rank what matters";
 if (!document.getElementById("lede").textContent.trim()) document.getElementById("lede").textContent = MULTI
-  ? "One ranking sets the weights for every part of this decision. Put the criteria in order, most important at the top, by answering a short run of \"which matters more?\" questions or by dragging. Tap the director's score for each option, then copy the result and paste it into the thread."
+  ? "One ranking sets the weights for every part of this decision. Sort each requirement first (a must-have, a want, or not needed), then put the wants in order, most important at the top, by answering a short run of \"which matters more?\" questions or by dragging. Tap the director's score for each option, then copy the result and paste it into the thread."
   : LIST ? "Put the " + NOUN + " in order, top first. Either answer a short run of questions, or drag the list yourself. When it looks right, copy the result and paste it into the thread."
-  : "Put the criteria in order, most important at the top. Either answer a short run of \"which matters more?\" questions, or drag the list yourself. The weights and the winning option update as you go. When it looks right, copy the result and paste it into the thread.";
+  : "First sort each requirement: a must-have, a want, or not needed. Then put the wants in order, most important at the top, by answering a short run of \"which matters more?\" questions or by dragging. The weights and the winning option update as you go. When it looks right, copy the result and paste it into the thread.";
 
 const byId = Object.fromEntries(D.criteria.map(c => [c.id, c]));
 const startOrder = D.criteria.map(c => c.id);
 let order = startOrder.slice();
-// A pasted set saves under its own key (its key plus a hash of its ids), so a link never lands on another set's answers.
-const SKEY = CUSTOM ? Custom.storageKey(CUSTOM) : (D.key || "default");
-const KEY = "rank-order-" + SKEY;
 const DKEY = "director-scores-" + SKEY;
 let ties = [];      // pairs [a, b] the owner called "about the same"; ties chain, so A = B and B = C put all three in one group
 let answers = [];   // the pairwise answers, kept as the record
 let checks = [];    // the check answers at the end, { a, b, preferred } with a placed higher
 let keeps = [];     // answers to "If you could only keep one of these, which?" for big ties (see pairwise.js, withKeeps)
 let keepModeUsed = "floor"; // the knob's setting when the keep answers were given, for the record
-let gated = [];     // criteria the owner called must-haves: they leave the ranking and become pass or fail gates
+let gated = [];     // criteria the owner called must-haves: they leave the ranking and become pass or fail gates (kept in step with SORTED.kinds)
+let bank = [];      // every pairwise answer given, latest per pair counts, so a requirement sorted back into the wants needs no new questions
+let placed = [];    // the wants that have a place in the answered ranking; a want added since waits to be placed
 let gateOver = {};  // the owner's switches on those gates, by part id, criterion id and option index (1 pass, 0 fail)
 const TIE_LIMIT = 3; // a tie group with more members than this gets the keep question
 // Each criterion's wording when the answers were given. If a name has changed since, the page says so and offers a review.
 const currentNames = () => Object.fromEntries(D.criteria.map(c => [c.id, c.name]));
 let answeredNames = currentNames();
 // The order, answers, ties and checks are saved together, so a reload keeps the record (it didn't before 2026-11-23).
+let hadRecord = false;
 try { const s = JSON.parse(localStorage.getItem(KEY) || "null");
-  if (Array.isArray(s) && s.length === startOrder.length && s.every(x => byId[x])) order = s;
+  // Saved ids that still exist, then any added since (a draft, or a criterion the analysis gained).
+  const saved = Array.isArray(s) ? s.filter(x => byId[x]) : [];
+  if (saved.length) order = saved.concat(startOrder.filter(x => !saved.includes(x)));
   const r = JSON.parse(localStorage.getItem(KEY + "-record") || "null");
-  if (r && Array.isArray(r.order) && r.order.join() === order.join()) { ties = r.ties || []; checks = r.checks || [];
+  if (r && Array.isArray(r.order) && Array.isArray(s) && r.order.join() === s.join()) { ties = r.ties || []; checks = r.checks || []; hadRecord = true;
     keeps = Array.isArray(r.keeps) ? r.keeps : []; keepModeUsed = r.keepMode === "once" ? "once" : "floor"; gated = Array.isArray(r.gated) ? r.gated.filter(id => byId[id]) : [];
+    bank = Array.isArray(r.bank) ? r.bank : []; placed = Array.isArray(r.placed) ? r.placed.filter(id => byId[id]) : null;
     if (r.names && typeof r.names === "object") answeredNames = { ...currentNames(), ...r.names };
     // Older copies saved answers as { a, b, ans: "a" | "b" | "same" }.
-    answers = (r.answers || []).map(x => x.result ? x : x.ans === "same" ? { a: x.a, b: x.b, result: "=" } : x.ans === "a" ? { a: x.a, b: x.b, result: ">" } : { a: x.b, b: x.a, result: ">" }); }
+    answers = (r.answers || []).map(x => x.result ? x : x.ans === "same" ? { a: x.a, b: x.b, result: "=" } : x.ans === "a" ? { a: x.a, b: x.b, result: ">" } : { a: x.b, b: x.a, result: ">" });
+    if (!bank.length) bank = answers.slice(); }
   // An older hand-built page saved only { answers } under its own key, asked in the DATA order: replay them once.
   if (D.oldKey && !localStorage.getItem(KEY + "-imported") && !answers.length) { localStorage.setItem(KEY + "-imported", "1");
     const o = JSON.parse(localStorage.getItem(D.oldKey) || "null");
@@ -876,13 +990,28 @@ try { const s = JSON.parse(localStorage.getItem(KEY) || "null");
 let director = {};  // director's scores, by part id, criterion id and alternative index
 try { director = JSON.parse(localStorage.getItem(DKEY) || "{}") || {}; } catch (e) { director = {}; }
 try { gateOver = JSON.parse(localStorage.getItem(KEY + "-gates") || "{}") || {}; } catch (e) { gateOver = {}; }
+// Sorting applies to decisions with options. A plain list (no options) ranks every item, as before.
+const SORT = !LIST;
+const KINDS = SORTED.kinds;
+// A page saved before sorting existed: what was ranked is a want, what was turned into a gate a must-have.
+if (SORT && !SORTED.v && !Object.keys(KINDS).length && hadRecord && (answers.length || gated.length)) startOrder.forEach(id => { KINDS[id] = gated.includes(id) ? "must" : "want"; });
+SORTED.v = 1;
+Object.keys(KINDS).forEach(id => { if (!byId[id] || !["must", "want", "drop"].includes(KINDS[id])) delete KINDS[id]; });
+function kindOf(id) { return SORT ? KINDS[id] || "open" : "want"; }
+function isWant(id) { return kindOf(id) === "want"; }
+function syncGated() { gated = SORT ? startOrder.filter(id => KINDS[id] === "must") : []; }
+syncGated();
+if (!placed) placed = order.filter(isWant);
+function saveSort() { try { localStorage.setItem(KEY + "-sort", JSON.stringify(SORTED)); } catch (e) {} }
 // How far the keep question goes: "floor" asks again until three are left, "once" asks each big tie once.
 function keepMode() { return document.getElementById("keep-once").checked ? "once" : "floor"; }
 try { if (localStorage.getItem("criteria-ranker-keep-mode") === "once") document.getElementById("keep-once").checked = true; } catch (e) {}
 ["keep-once", "keep-floor"].forEach(id => document.getElementById(id).addEventListener("change", () => {
   try { localStorage.setItem("criteria-ranker-keep-mode", keepMode()); } catch (e) {} }));
-// The ranked criteria: everything except those turned into gates.
-function ranked() { return order.filter(id => !gated.includes(id)); }
+// The ranked criteria: the wants that have a place in the ranking. Wants sorted in since the last answers wait in pendingWants().
+function ranked() { return order.filter(id => isWant(id) && isPlaced(id)); }
+function isPlaced(id) { return !answers.length || placed.includes(id); }
+function pendingWants() { return order.filter(id => isWant(id) && !isPlaced(id)); }
 function tieRoot(id) { const parent = {}; const find = x => parent[x] === undefined || parent[x] === x ? x : (parent[x] = find(parent[x]));
   ties.forEach(([a, b]) => { const ra = find(a), rb = find(b); if (ra !== rb) parent[ra] = rb; }); return find(id); }
 function tied(a, b) { return tieRoot(a) === tieRoot(b); }
@@ -898,7 +1027,7 @@ function weights(n, curve) {
 function curve() { return document.getElementById("curve-sum").checked ? "sum" : "roc"; }
 
 // The criteria a part is scored on: those it has scores for, plus every director criterion.
-function partCriteria(p) { return D.criteria.filter(c => !gated.includes(c.id) && (c.director || (p.scores && p.scores[c.id]))).map(c => c.id); }
+function partCriteria(p) { return D.criteria.filter(c => isWant(c.id) && isPlaced(c.id) && (c.director || (p.scores && p.scores[c.id]))).map(c => c.id); }
 // A criterion turned into a gate: an option passes where its score is 3 or more, unless the owner switched it.
 function rawScore(p, id, j) {
   if (byId[id].director) { const v = ((director[p.id] || {})[id] || [])[j]; return v ? Number(v) : null; }
@@ -972,7 +1101,8 @@ function analyse(p, wById) {
 
 const list = document.getElementById("rank");
 const esc = s => String(s).replace(/[&<>"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[ch]));
-function reworded() { return answers.length ? startOrder.filter(id => answeredNames[id] !== byId[id].name) : []; }
+// A requirement added since the answers (a draft) is new, not reworded: it has no earlier wording.
+function reworded() { return answers.length ? startOrder.filter(id => answeredNames[id] !== undefined && answeredNames[id] !== byId[id].name) : []; }
 function render() {
   if (!answers.length) answeredNames = currentNames();
   const rk = ranked();
@@ -983,7 +1113,7 @@ function render() {
     if (j > i) { let m = 0; for (let k = i; k <= j; k++) m += w[k]; m /= (j - i + 1); for (let k = i; k <= j; k++) w[k] = m; }
     i = j + 1;
   }
-  const wById = {}; rk.forEach((id, i) => wById[id] = w[i]); gated.forEach(id => wById[id] = 0);
+  const wById = {}; startOrder.forEach(id => wById[id] = 0); rk.forEach((id, i) => wById[id] = w[i]);
   const max = Math.max(...w);
   list.innerHTML = "";
   rk.forEach((id, i) => {
@@ -991,14 +1121,23 @@ function render() {
     const li = document.createElement("li"); li.className = "item"; li.dataset.id = id;
     li.innerHTML =
       '<span class="grip" aria-hidden="true">⠿</span>' +
-      '<div style="min-width:0"><div class="name"><span class="pos">' + (i + 1) + '</span> ' + esc(c.name) + ' <span class="small">(' + c.id + ')</span>' + (i > 0 && tied(rk[i - 1], id) ? '<span class="tie">about the same as the one above</span>' : '') + '</div>' +
+      '<div style="min-width:0;display:flex;gap:8px;align-items:flex-start">' + thumb(c) + '<div style="min-width:0"><div class="name"><span class="pos">' + (i + 1) + '</span> ' + esc(c.name) + ' <span class="small">(' + c.id + ')</span>' + (i > 0 && tied(rk[i - 1], id) ? '<span class="tie">about the same as the one above</span>' : '') + '</div>' +
       (c.note ? '<div class="note">' + esc(c.note) + '</div>' : '') +
-      (LIST ? '' : '<div class="meter"><i style="width:' + (100 * w[i] / max).toFixed(1) + '%"></i></div>') + '</div>' +
+      (LIST ? '' : '<div class="meter"><i style="width:' + (100 * w[i] / max).toFixed(1) + '%"></i></div>') + '</div></div>' +
       '<div class="side">' + (LIST ? '' : '<span class="pct">' + (100 * w[i]).toFixed(1) + '%</span>') +
       '<button type="button" data-move="-1" aria-label="Move ' + esc(c.name) + ' up"' + (i === 0 ? ' disabled' : '') + '>▲</button>' +
       '<button type="button" data-move="1" aria-label="Move ' + esc(c.name) + ' down"' + (i === rk.length - 1 ? ' disabled' : '') + '>▼</button></div>';
     list.appendChild(li);
   });
+  // Wants sorted in after the questions: listed apart until a few questions (or none, when earlier answers cover them) place them.
+  const pend = pendingWants();
+  $("pending-box").hidden = !pend.length;
+  if (pend.length) {
+    const n = placeLeft();
+    $("pending-text").textContent = (pend.length === 1 ? "1 want waits" : pend.length + " wants wait") + " to be placed in the ranking" +
+      (n ? ": up to " + n + (n === 1 ? " question." : " questions.") + " Tap “Place the new wants” above." : ".") + " Until then it gets no weight.";
+    $("pending-list").innerHTML = pend.map(id => '<li class="srow pending">' + thumb(byId[id]) + '<div class="txt">' + esc(byId[id].name) + ' <span class="small">(' + esc(id) + ')</span></div></li>').join("");
+  }
 
   // Shared gates, shown once, then any criteria the owner turned into gates, with a pass or fail switch per option.
   document.getElementById("gates-panel").hidden = !GATES.length && !gated.length;
@@ -1008,7 +1147,7 @@ function render() {
   document.getElementById("gates").innerHTML = GATES.map(g => "<li>" + esc(g.name) + "</li>").join("");
   document.getElementById("gates").hidden = !GATES.length;
   document.getElementById("tie-gates").innerHTML = !gated.length ? "" :
-    '<p class="small" style="margin:0 0 6px">Turned into gates from your tie: ' + gated.map(id => esc(id)).join(", ") +
+    '<p class="small" style="margin:0 0 6px">Your must-haves: ' + gated.map(id => esc(id)).join(", ") +
     '. Each option passes where its score (shown after the dot) is 3 or more. Switch any you disagree with.</p>' +
     PARTS.filter(p => !p.twoWay && tieGates(p).length).map(p => (MULTI ? "<strong>" + esc(p.name) + "</strong>" : "") +
       '<div class="tablebox"><table class="gate-table"><tr><th>Option</th>' + tieGates(p).map(x => '<th>' + esc(x.g.id) + '</th>').join("") + '</tr>' +
@@ -1020,7 +1159,9 @@ function render() {
 
   const results = document.getElementById("results"); results.innerHTML = "";
   const roll = [], textParts = [];
-  PARTS.forEach(p => {
+  const noWants = SORT && !rk.length;
+  if (noWants) results.innerHTML = '<p class="small">No wants are ranked yet, so there is nothing to weigh. Sort some requirements as wants on the Sort step, then rank them.</p>';
+  (noWants ? [] : PARTS).forEach(p => {
     const box = document.createElement("div"); box.className = "part";
     if (p.twoWay) {
       box.innerHTML = (MULTI ? "<h3>" + esc(p.name) + "</h3>" : "") + '<p class="door">' + esc(p.note || "Two-way door: prototype it.") + "</p>";
@@ -1090,15 +1231,28 @@ function render() {
   document.getElementById("out").value =
     (LIST ? "My ranking:\n" : "My ranking (" + (curve() === "roc" ? "steep" : "gentle") + " weights):\n") +
     rk.map((id, i) => (i + 1) + ". " + id + " " + byId[id].name + (LIST ? "" : " (" + (100 * w[i]).toFixed(1) + "%)") + (i > 0 && tied(rk[i - 1], id) ? " [about the same as the one above]" : "")).join("\n") +
-    (gated.length ? "\nTurned into gates (must-haves, no weight; pass at a score of 3 or more): " + gated.map(id => id + " " + byId[id].name).join("; ") : "") +
+    (gated.length ? "\nMust-haves (gates, no weight; pass at a score of 3 or more): " + gated.map(id => id + " " + byId[id].name).join("; ") : "") +
+    (SORT ? sortedText() : "") +
     (LIST ? "" : "\n" + (MULTI ? "Parts:\n" : "") + textParts.join("\n")) +
     (answers.length ? "\nSet by " + answers.length + " pairwise answers: " + answers.map(x => Pairwise.answerText(x)).join(", ") : "") +
     (checks.length ? "\nChecked at the end: " + checks.map(c => Pairwise.answerText(Pairwise.checkAnswer(c)) +
       (c.preferred === c.a ? "" : c.preferred === "=" ? " (now tied)" : " (reversed, now tied)")).join(", ") : "") +
     (keeps.length ? "\nBig ties (" + (keepModeUsed === "once" ? "once per group" : "until three are left") + "): " + keeps.map(Pairwise.keepText).join("; ") : "") +
     (CUSTOM ? "\nCriteria set: " + shareLink() : "");
-  try { localStorage.setItem(KEY, JSON.stringify(order)); localStorage.setItem(KEY + "-record", JSON.stringify({ order, ties, answers, checks, keeps, keepMode: keepModeUsed, gated, names: answeredNames })); } catch (e) {}
+  try { localStorage.setItem(KEY, JSON.stringify(order)); localStorage.setItem(KEY + "-record", JSON.stringify({ order, ties, answers, checks, keeps, keepMode: keepModeUsed, gated, names: answeredNames, bank, placed })); } catch (e) {}
+  renderSort(); renderStatus();
 }
+// The sorting, for the copied record: not needed, still open, and drafts added on the page.
+function sortedText() {
+  const of = k => startOrder.filter(id => kindOf(id) === k), drafts = D.criteria.filter(c => c.draft);
+  return (of("drop").length ? "\nNot needed: " + of("drop").map(id => id + " " + byId[id].name).join("; ") : "") +
+    (of("open").length ? "\nStill open (not sorted yet): " + of("open").join(", ") : "") +
+    (pendingWants().length ? "\nWants not placed yet: " + pendingWants().join(", ") : "") +
+    (drafts.length ? "\nAdded on the page, not yet in the analysis: " + drafts.map(c => c.id + " \u201c" + c.name + "\u201d (" + kindWord(kindOf(c.id)) + ")").join("; ") : "");
+}
+function kindWord(k) { return { must: "must-have", want: "want", drop: "not needed", open: "still open" }[k]; }
+// A small picture for a requirement, when the analysis gave one. Shown as an image only, never as HTML.
+function thumb(c) { return c.image ? '<img class="thumb" alt="" src="' + esc(c.image) + '">' : ''; }
 function switchedText(p) {
   return tieGates(p).flatMap(x => p.alternatives.map((alt, j) => {
     const o = ((gateOver[p.id] || {})[x.g.id] || [])[j], v = rawScore(p, x.g.id, j);
@@ -1128,36 +1282,42 @@ list.addEventListener("click", e => {
   const b = e.target.closest("button[data-move]"); if (!b) return;
   const id = b.closest(".item").dataset.id, i = order.indexOf(id), j = i + Number(b.dataset.move);
   if (j < 0 || j >= order.length) return;
-  order.splice(i, 1); order.splice(j, 0, id); ties = []; answers = []; checks = []; keeps = []; gated = []; idle(); render();
+  order.splice(i, 1); order.splice(j, 0, id); ties = []; answers = []; checks = []; keeps = []; idle(); render();
   const again = list.querySelector('.item[data-id="' + id + '"] button[data-move="' + b.dataset.move + '"]');
   if (again && !again.disabled) again.focus();
 });
 if (window.Sortable) {
   Sortable.create(list, { handle: ".grip", animation: 150, onEnd: () => {
-    order = Array.from(list.children).map(li => li.dataset.id).concat(gated); ties = []; answers = []; checks = []; keeps = []; gated = []; idle(); render(); } });
+    const moved = Array.from(list.children).map(li => li.dataset.id);
+    // Dragging makes the order the owner's own: the answers no longer set it. The sorting (must-have, want, not needed) stays.
+    order = moved.concat(order.filter(id => !moved.includes(id))); ties = []; answers = []; checks = []; keeps = []; idle(); render(); } });
 }
 document.getElementById("curve-roc").addEventListener("change", render);
 document.getElementById("curve-sum").addEventListener("change", render);
-document.getElementById("reset").addEventListener("click", () => { order = startOrder.slice(); ties = []; answers = []; checks = []; keeps = []; gated = []; idle(); render(); });
+document.getElementById("reset").addEventListener("click", () => { order = startOrder.slice(); ties = []; answers = []; checks = []; keeps = []; idle(); render(); });
 
 // Pairwise mode. The question rules live in pairwise.js (copied into this page above, with its tests in the toolkit).
 // A run is a session: { state: the answers so far, ahead: answers stepped back over, prior: a run under review }.
 // After the last question, up to CHECKS neighbouring pairs near the top are asked again; a reversal or
 // "about the same" there turns the pair into a tie. The person can skip the checks.
 const P = Pairwise, $ = id => document.getElementById(id);
-const CHECKS = 3, runIds = P.shuffle(startOrder);
+const CHECKS = 3;
+// The questions go through the wants in a fixed shuffled order. The analysis's own criteria are shuffled; drafts come last,
+// so adding one never reorders the questions for the rest.
+const BASE = P.shuffle(D0.criteria.map(c => c.id)).concat(startOrder.filter(id => byId[id].draft));
+function wantRunIds() { return BASE.filter(isWant); }
 let run = null;   // { ses, checks, checksAhead, priorChecks, skipChecks }
 const pairOf = (x, a, b) => (x.a === a && x.b === b) || (x.a === b && x.b === a);
 const nameOf = id => byId[id].name;
 
 function introText() {
   return "You compare two " + NOUN + " at a time and the page sorts the list from your answers. It never asks a pair whose answer it can already work out, so " +
-    startOrder.length + " " + NOUN + " take at most " + P.worstCase(startOrder.length) + " questions, fewer when you say \"About the same\". " +
+    wantRunIds().length + " " + (SORT ? "wants" : NOUN) + " take at most " + P.worstCase(wantRunIds().length) + " questions, fewer when you say \"About the same\". " +
     "Then it asks up to " + CHECKS + " check questions near the top of the list, which you can skip. If more than " + TIE_LIMIT +
     " end up about the same, it asks which one you would keep. You can still drag afterwards.";
 }
 function newRun(prior, priorChecks, priorKeeps) {
-  return { ses: P.session(runIds, { prior: prior || [] }), checks: [], checksAhead: [], priorChecks: priorChecks || [], skipChecks: false,
+  return { ses: P.session(wantRunIds(), { prior: prior || [] }), checks: [], checksAhead: [], priorChecks: priorChecks || [], skipChecks: false,
     keeps: [], keepsAhead: [], priorKeeps: priorKeeps || [], skipKeeps: false };
 }
 function checkList() { return P.checkQuestions(run.ses.state, CHECKS); }
@@ -1169,17 +1329,21 @@ function where() {
   if (r.question) return { kind: "ask", r, q: r.question };
   const list = checkList();
   if (!run.skipChecks && run.checks.length < list.length) return { kind: "check", r, q: list[run.checks.length], n: run.checks.length, of: list.length };
-  const kq = run.skipKeeps ? null : P.keepQuestion(runGroups(r), run.keeps, { limit: TIE_LIMIT, repeat: keepMode() === "floor" });
+  // Placing new wants asks the big-tie question only about a tie a new want joined; the others were settled before.
+  const gs = runGroups(r), pool = run.place ? gs.filter(g => g.some(id => (run.newIds || []).includes(id))) : gs;
+  const kq = run.skipKeeps ? null : P.keepQuestion(pool, run.keeps, { limit: TIE_LIMIT, repeat: keepMode() === "floor" });
   if (kq) return { kind: "keep", r, q: kq, n: run.keeps.length };
   return { kind: "done", r };
 }
 function saveLive() {
   try { localStorage.setItem(KEY + "-live", JSON.stringify(run ? { answers: run.ses.state.answers, ahead: run.ses.ahead, prior: run.ses.prior,
     checks: run.checks, checksAhead: run.checksAhead, priorChecks: run.priorChecks, skipChecks: run.skipChecks,
-    keeps: run.keeps, keepsAhead: run.keepsAhead, priorKeeps: run.priorKeeps, skipKeeps: run.skipKeeps, reworded: run.reworded || [] } : null)); } catch (e) {}
+    keeps: run.keeps, keepsAhead: run.keepsAhead, priorKeeps: run.priorKeeps, skipKeeps: run.skipKeeps, reworded: run.reworded || [],
+    ids: run.ses.state.ids, place: !!run.place, seedLen: run.seedLen || 0, newIds: run.newIds || [] } : null)); } catch (e) {}
 }
 function loadLive(x) {
-  return { ses: { state: P.start(runIds, x.answers || []), ahead: x.ahead || [], prior: x.prior || [] },
+  const ids = Array.isArray(x.ids) ? x.ids.filter(id => byId[id] && isWant(id)) : wantRunIds();
+  return { place: !!x.place, seedLen: x.seedLen || 0, newIds: x.newIds || [], ses: { state: P.start(ids, x.answers || []), ahead: x.ahead || [], prior: x.prior || [] },
     checks: x.checks || [], checksAhead: x.checksAhead || [], priorChecks: x.priorChecks || [], skipChecks: !!x.skipChecks,
     keeps: x.keeps || [], keepsAhead: x.keepsAhead || [], priorKeeps: x.priorKeeps || [], skipKeeps: !!x.skipKeeps, reworded: x.reworded || [] };
 }
@@ -1265,15 +1429,17 @@ function next() {
     if (w.kind === "ask") {
       const placed = w.r.order.length;
       $("ask-q").textContent = QUESTION;
-      $("ask-progress").textContent = "Question " + (w.r.used.length + 1) + " of at most " + (w.r.used.length + w.r.remaining) +
-        " · " + placed + "/" + startOrder.length + " placed";
+      const asked = run.ses.state.answers.length - (run.seedLen || 0);
+      $("ask-progress").textContent = run.place ? "Placing the new wants · up to " + w.r.remaining + " more" :
+        "Question " + (w.r.used.length + 1) + " of at most " + (w.r.used.length + w.r.remaining) + " · " + placed + "/" + w.r.order.length + " placed";
+      void asked;
     } else {
       $("ask-q").textContent = "Check: " + QUESTION.charAt(0).toLowerCase() + QUESTION.slice(1);
       $("ask-progress").textContent = "Check " + (w.n + 1) + " of " + w.of + " · neighbours near the top, asked again · Stop skips the rest";
     }
     $("ask-a").classList.toggle("was", was === w.q.a); $("ask-b").classList.toggle("was", was === w.q.b);
   }
-  $("ask-back").disabled = run.ses.state.answers.length === 0 && run.checks.length === 0 && run.keeps.length === 0;
+  $("ask-back").disabled = run.ses.state.answers.length <= (run.seedLen || 0) && run.checks.length === 0 && run.keeps.length === 0;
   const stopLabel = w.kind === "check" ? "Skip the rest of the checks (Esc)" : keep ? "Skip the rest of the big ties (Esc)" : "Stop and keep the list as it was (Esc)";
   $("ask-stop").title = stopLabel; $("ask-stop").setAttribute("aria-label", stopLabel.replace(" (Esc)", ""));
   $("ask-same").classList.toggle("was", was === "=");
@@ -1299,29 +1465,83 @@ function give(preferred) {
 function stepBack() {
   if (run.keeps.length) { run.keepsAhead = [run.keeps[run.keeps.length - 1]].concat(run.keepsAhead); run.keeps = run.keeps.slice(0, -1); }
   else if (run.checks.length) { run.checksAhead = [run.checks[run.checks.length - 1]].concat(run.checksAhead); run.checks = run.checks.slice(0, -1); }
-  else run.ses = P.back(run.ses);
-  run.skipChecks = false; run.skipKeeps = false; next();
+  else if (run.ses.state.answers.length > (run.seedLen || 0)) run.ses = P.back(run.ses);
+  run.skipChecks = !!run.place; run.skipKeeps = false; next();
 }
 function finish() {
   const r = P.read(run.ses.state), checked = P.withChecks(run.ses.state, run.checks);
   const kept = P.withKeeps(P.groupsOf(r.order, checked.ties), run.keeps);
-  order = kept.groups.flat().concat(kept.gated); gated = kept.gated; ties = P.tiesOf(kept.groups);
-  answers = r.used.slice(); checks = run.checks.slice(); keeps = kept.used.slice(); keepModeUsed = keepMode();
+  const wantsOrder = kept.groups.flat();
+  // Ties that involve a requirement sorted out of the wants are kept, so sorting it back in restores its place.
+  const outside = ties.filter(t => !wantsOrder.includes(t[0]) || !wantsOrder.includes(t[1]));
+  if (run.place) {
+    // Placing new wants: the earlier ranking was replayed as given, so only the new answers join the record.
+    const fresh = run.ses.state.answers.slice(run.seedLen || 0);
+    answers = answers.concat(fresh); bank = mergeAnswers(bank, fresh); keeps = keeps.concat(kept.used);
+  } else {
+    answers = r.used.slice(); bank = mergeAnswers(bank, run.ses.state.answers); checks = run.checks.slice(); keeps = kept.used.slice();
+  }
+  order = mergeOrder(order, wantsOrder); ties = P.tiesOf(kept.groups).concat(outside);
+  placed = Array.from(new Set(placed.concat(wantsOrder))); keepModeUsed = keepMode();
+  // "These are must-haves, not trade-offs" sorts them as must-haves, the same as on the Sort step (and Undo takes it back).
+  kept.gated.forEach(id => { if (kindOf(id) !== "must") { SORTED.hist.push({ id, from: kindOf(id), to: "must" }); KINDS[id] = "must"; } });
+  syncGated(); saveSort();
   answeredNames = currentNames(); run = null; saveLive(); showLive(false);
   idle(); render();
+}
+// The latest answer per pair counts: later answers replace earlier ones for the same pair.
+function mergeAnswers(old, fresh) {
+  const k = x => [x.a, x.b].sort().join("|"), seen = new Set(fresh.map(k));
+  return old.filter(x => !seen.has(k(x))).concat(fresh);
+}
+// A new order for the wants, with everything else (must-haves, not needed, still open) kept after the same neighbour as before.
+function mergeOrder(old, wantsOrder) {
+  const out = wantsOrder.slice();
+  old.forEach((id, i) => { if (out.includes(id)) return;
+    let at = 0; for (let k = i - 1; k >= 0; k--) { const j = out.indexOf(old[k]); if (j >= 0) { at = j + 1; break; } }
+    out.splice(at, 0, id); });
+  startOrder.forEach(id => { if (!out.includes(id)) out.push(id); });
+  return out;
+}
+// A run that places wants sorted in after the questions. The ranking so far is replayed exactly as it stands
+// (every pair answered from the current order and ties), and earlier answers about the new wants are reused,
+// so only pairs never answered are asked. A want sorted out and back in keeps its old place without a question.
+function placeRun() {
+  const groups = P.groupsOf(ranked(), ties), pend = pendingWants(), ids = groups.flat().concat(pend), seed = [];
+  groups.forEach((g, gi) => g.forEach((a, ai) => {
+    g.slice(ai + 1).forEach(b => seed.push({ a, b, result: "=" }));
+    groups.slice(gi + 1).forEach(h => h.forEach(b => seed.push({ a, b, result: ">" })));
+  }));
+  const known = bank.filter(x => pend.includes(x.a) || pend.includes(x.b)), seeds = known.concat(seed);
+  return { ...newRun(), ses: { state: P.start(ids, seeds), ahead: [], prior: [] }, skipChecks: true, place: true, seedLen: seeds.length, newIds: pend };
+}
+// The most questions placing the waiting wants can take (0 when earlier answers cover them).
+function placeLeft() { return answers.length && pendingWants().length ? P.read(placeRun().ses.state).remaining : 0; }
+// Place waiting wants without asking, when earlier answers already settle them. Returns true if it did.
+function placeQuietly() {
+  if (run || !answers.length || !pendingWants().length) return false;
+  const r = placeRun(); run = r;
+  if (where().kind === "done") { finish(); return true; }
+  run = null; return false;
 }
 // The finished screen: what the answers did, and the same bar shape as during the questions.
 function idle() {
   const done = answers.length > 0, live = readLive();
   $("ask-done").textContent = done ? "Done: " + answers.length + " answers" + (checks.length ? ", " + checks.length + " checks" : "") +
     (keeps.length ? ", " + keeps.length + " big-tie " + (keeps.length === 1 ? "answer" : "answers") : "") +
-    (gated.length ? " and " + gated.length + " must-haves turned into gates" : "") +
+    (!SORT && gated.length ? " and " + gated.length + " must-haves turned into gates" : "") +
     " set the order below. Check it, drag if needed, then copy it." : "";
   $("ask-intro").textContent = introText(); $("ask-intro").hidden = done;
   $("ask-reopen").hidden = !done; $("ask-review").hidden = !done;
   $("ask-resume").hidden = !live;
+  const pend = !live && answers.length ? pendingWants().length : 0;
+  $("ask-place").hidden = !pend;
+  $("ask-place").textContent = pend === 1 ? "Place the new want" : "Place the " + pend + " new wants";
   $("ask-start").textContent = done || live ? "Start over" : "Start the questions";
   $("ask-start").classList.toggle("primary", !done && !live);
+  const few = wantRunIds().length < 2;
+  $("ask-start").disabled = few && !done && !live;
+  if (few && !done && !live && SORT) { $("ask-intro").hidden = false; $("ask-intro").textContent = "Sort at least two requirements as wants on the Sort step, then the questions put them in order."; }
   const changed = reworded();
   $("ask-changed").hidden = !changed.length;
   if (changed.length) {
@@ -1333,7 +1553,7 @@ function idle() {
 function readLive() { try { const x = JSON.parse(localStorage.getItem(KEY + "-live") || "null"); return x && Array.isArray(x.answers) ? x : null; } catch (e) { return null; } }
 // Reopen a finished run one step back: the last big-tie answer, else the last check, else the last question.
 function reopen(ans, chk, kps) {
-  const r = { ...newRun(), ses: { state: P.start(runIds, ans), ahead: [], prior: [] }, checks: chk.slice(), keeps: (kps || []).slice() };
+  const r = { ...newRun(), ses: { state: P.start(wantRunIds(), ans), ahead: [], prior: [] }, checks: chk.slice(), keeps: (kps || []).slice() };
   if (P.read(r.ses.state).used.length !== ans.length) return false;
   run = r; stepBackQuiet(); $("ask-done").textContent = ""; showLive(true); next(); return true;
 }
@@ -1353,7 +1573,7 @@ function readCopied(text) {
   const kps = k ? P.parseKeeps(k[1]) : [];
   if (kps === null) return null;
   // A check is stored with a placed higher: rebuild that from the finished order.
-  const ord = P.read(P.start(runIds, ans)).order;
+  const ord = P.read(P.start(wantRunIds(), ans)).order;
   const asCheck = x => { const hi = ord.indexOf(x.a) <= ord.indexOf(x.b) ? x.a : x.b, lo = hi === x.a ? x.b : x.a;
     return { a: hi, b: lo, preferred: x.result === "=" ? "=" : x.a }; };
   return { ans, chk: chk.map(asCheck), kps };
@@ -1361,6 +1581,7 @@ function readCopied(text) {
 const tooOld = "These answers don't match the questions this page asks, so the run came from an older version of the page. Use Review them one by one instead.";
 
 $("ask-start").addEventListener("click", () => begin(newRun()));
+$("ask-place").addEventListener("click", () => { if (!run && pendingWants().length) begin(placeRun()); });
 function review() { if (!answers.length) return; const r = newRun(answers, checks, keeps); r.reworded = reworded(); begin(r); }
 $("ask-review").addEventListener("click", review);
 $("ask-changed-review").addEventListener("click", review);
@@ -1394,7 +1615,7 @@ $("ask-stop").addEventListener("click", () => {
   run = null; saveLive(); showLive(false); idle();
 });
 document.addEventListener("keydown", e => {
-  if (!run || $("ask-live").hidden || !$("ask-gates").hidden || e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+  if (!run || $("ask-live").hidden || (SORT && document.body.dataset.view !== "rank") || $("add-dlg").open || !$("ask-gates").hidden || e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
   const k = e.key, click = id => { const b = $(id); if (!b.hidden && !b.disabled) { e.preventDefault(); b.click(); } };
   if (!$("ask-many").hidden && /^[1-9]$/.test(k)) { const b = $("ask-many").children[Number(k) - 1]; if (b) { e.preventDefault(); b.click(); } return; }
   if (k === "1") click("ask-a"); else if (k === "2") click("ask-b"); else if (k === "=") click("ask-same");
@@ -1461,6 +1682,137 @@ if (OPEN) {
     else fallback();
   });
 }
+
+// ---- Sorting, the status line, Add requirement and the three views ----
+// Every change is reversible: the same control changes it back, and Undo steps back through the sorting history.
+function setKind(id, to, { undo = false } = {}) {
+  const from = kindOf(id); if (from === to) return;
+  if (!undo) SORTED.hist.push({ id, from, to });
+  if (to === "open") delete KINDS[id]; else KINDS[id] = to;
+  SORTED.last = id; syncGated(); saveSort(); afterSort();
+}
+// After a change of sorting: a run in progress carries on over the new wants, keeping every answer;
+// a finished ranking places a want sorted (back) in, without a question when earlier answers settle it.
+function afterSort() {
+  if (run) {
+    if (run.place) { bank = mergeAnswers(bank, run.ses.state.answers.slice(run.seedLen || 0)); const keepLive = run; run = null;
+      if (pendingWants().length) { run = placeRun(); run.keeps = keepLive.keeps.filter(k => k.from.every(isWant)); } }
+    else { run.ses = { ...run.ses, state: P.start(wantRunIds(), run.ses.state.answers) };
+      run.checks = run.checks.filter(c => isWant(c.a) && isWant(c.b)); run.keeps = run.keeps.filter(k => k.from.every(isWant)); }
+    if (run) { if ($("ask-live").hidden) showLive(true); next(); } else { saveLive(); showLive(false); }
+  } else placeQuietly();
+  idle(); render();
+}
+function renderSort() {
+  if (!SORT) return;
+  const row = id => { const c = byId[id], k = kindOf(id);
+    return '<li class="srow' + (SORTED.last === id ? ' last' : '') + '" data-sid="' + esc(id) + '">' + (c.image ? thumb(c) : '<span class="nothumb"></span>') +
+      '<div class="txt"><span class="name">' + esc(c.name) + '</span> <span class="small">(' + esc(id) + ')</span>' +
+      (c.draft ? '<span class="tag">Draft, added here</span>' : '') + (c.note ? '<div class="note">' + esc(c.note) + '</div>' : '') +
+      (c.draft ? '<div style="margin-top:4px"><button type="button" data-msg="' + esc(id) + '">Message for Claude</button></div>' : '') + '</div>' +
+      '<div class="seg" role="radiogroup" aria-label="' + esc(c.name) + '">' + [["must", "Must-have"], ["want", "Want"], ["drop", "Not needed"]].map(([v, t]) =>
+        '<label><input type="radio" name="k-' + esc(id) + '" value="' + v + '" data-kid="' + esc(id) + '"' + (k === v ? " checked" : "") + '><span>' + t + '</span></label>').join("") + '</div></li>'; };
+  const keep = startOrder.filter(id => kindOf(id) !== "drop"), drop = startOrder.filter(id => kindOf(id) === "drop");
+  const focused = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.kid : null, fv = focused && document.activeElement.value;
+  $("sort-list").innerHTML = keep.map(row).join("");
+  $("sort-dropped").hidden = !drop.length;
+  $("sort-dropped-sum").textContent = "Not needed (" + drop.length + "): tap to see, and change any back";
+  $("sort-dropped-list").innerHTML = drop.map(row).join("");
+  $("sort-rest-row").hidden = !startOrder.some(id => kindOf(id) === "open");
+  $("fixed-gates").hidden = !GATES.length;
+  $("fixed-gates").innerHTML = GATES.length ? '<p class="small">Must-haves the analysis already set, checked option by option: ' + GATES.map(g => esc(g.name)).join("; ") + '.</p>' : "";
+  if (focused) { const again = document.querySelector('input[data-kid="' + focused + '"][value="' + fv + '"]'); if (again) again.focus(); }
+}
+function renderStatus() {
+  if (!SORT) return;
+  const n = k => startOrder.filter(id => kindOf(id) === k).length, must = n("must") + GATES.length, open = n("open");
+  $("st-counts").textContent = must + " must-have · " + n("want") + " want · " + n("drop") + " not needed · " + open + " still open";
+  const parts = [];
+  const scored = PARTS.filter(p => !p.twoWay);
+  if (scored.length) {
+    const total = scored.reduce((x, p) => x + p.alternatives.length, 0), pass = scored.reduce((x, p) => x + p.alternatives.filter((_, j) => !failedGates(p, j).length).length, 0);
+    parts.push(pass + " of " + total + " options pass every must-have" + (MULTI ? " across " + scored.length + " parts" : ""));
+  }
+  const left = questionsLeft();
+  parts.push(left.n ? "up to " + left.n + (left.n === 1 ? " question" : " questions") + " left to rank the wants" : left.text);
+  $("st-measure").textContent = parts.filter(Boolean).join(" · ").replace(/^./, ch => ch.toUpperCase());
+  const last = SORTED.hist[SORTED.hist.length - 1];
+  $("st-undo").hidden = !last;
+  if (last) { const what = last.batch ? "Undo: make those " + last.batch + " still open again" : "Undo: put " + last.id + " back to " + kindWord(last.from);
+    $("st-undo").textContent = "Undo"; $("st-undo").title = what; $("st-undo").setAttribute("aria-label", what); }
+}
+function questionsLeft() {
+  const wants = wantRunIds().length;
+  if (run) { const w = where(); return w.kind === "ask" ? { n: w.r.remaining } : { n: 0, text: "a few checks left" }; }
+  if (!answers.length) return wants > 1 ? { n: P.worstCase(wants) } : { n: 0, text: "" };
+  const p = placeLeft(); return p ? { n: p } : { n: 0, text: "wants ranked" };
+}
+$("sort-panel").addEventListener("change", e => { const i = e.target.closest("input[data-kid]"); if (i) setKind(i.dataset.kid, i.value); });
+$("sort-rest").addEventListener("click", () => {
+  const open = startOrder.filter(id => kindOf(id) === "open"); if (!open.length) return;
+  open.forEach(id => { SORTED.hist.push({ id, from: "open", to: "want" }); KINDS[id] = "want"; });
+  SORTED.hist.push({ batch: open.length }); syncGated(); saveSort(); afterSort();
+});
+$("st-undo").addEventListener("click", () => {
+  const last = SORTED.hist.pop(); if (!last) return;
+  if (last.batch) { for (let i = 0; i < last.batch; i++) { const h = SORTED.hist.pop(); if (h) { if (h.from === "open") delete KINDS[h.id]; else KINDS[h.id] = h.from; } } syncGated(); saveSort(); afterSort(); return; }
+  setKind(last.id, last.from, { undo: true });
+});
+
+// Add requirement: a draft row now, and a message for Claude in the thread, which writes it up and republishes this page.
+const dlg = $("add-dlg");
+function addReady() { $("add-go").disabled = !$("add-text").value.trim() || !dlg.querySelector('input[name="add-kind"]:checked'); }
+$("st-add").addEventListener("click", () => { $("add-form").hidden = false; $("add-sent").hidden = true; $("add-text").value = "";
+  dlg.querySelectorAll('input[name="add-kind"]').forEach(i => i.checked = false); addReady(); $("add-copied").textContent = "";
+  if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", ""); $("add-text").focus(); });
+$("add-text").addEventListener("input", addReady);
+dlg.addEventListener("change", addReady);
+$("add-cancel").addEventListener("click", () => dlg.close());
+$("add-done").addEventListener("click", () => dlg.close());
+function draftMessage(id) {
+  const c = byId[id];
+  return "Please add a requirement to \u201c" + (D.title || document.title) + "\u201d (ranker " + SKEY + "):\n" + id + " " + c.name + "\n" +
+    "I'd call it a " + kindWord(kindOf(id)) + ".\n" +
+    "Ask me any follow-up questions, then write it as a requirement with its number and source and add it to the analysis " +
+    "(if the analysis is already decided, follow the spec's Revisiting a Decision rules). Then republish this ranker at the same link, " +
+    "with the new criterion carrying fromDraft: \"" + id + "\" so my sorting and answers carry over." + (CUSTOM ? "\nCriteria set: " + shareLink() : "");
+}
+$("add-go").addEventListener("click", () => {
+  const name = $("add-text").value.trim().slice(0, 300), kind = (dlg.querySelector('input[name="add-kind"]:checked') || {}).value;
+  if (!name || !kind) return;
+  let n = 1; while (byId["NEW" + n] || SORTED.drafts.some(d => d.id === "NEW" + n)) n++;
+  const id = "NEW" + n;
+  SORTED.drafts.push({ id, name }); saveSort();
+  // The draft joins this page now; the page knows it from the saved drafts on every reload.
+  const c = { id, name, draft: true }; D.criteria.push(c); byId[id] = c; startOrder.push(id); BASE.push(id); order.push(id);
+  setKind(id, kind);
+  $("add-form").hidden = true; $("add-sent").hidden = false; $("add-sent-h").textContent = "Added as " + id;
+  $("add-msg").value = draftMessage(id);
+});
+function copyText(text, box, msg) {
+  const fallback = () => { box.focus(); box.select(); msg.textContent = "Selected. Copy it from the box."; };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => { msg.textContent = "Copied. Paste it into the thread."; }, fallback);
+  else fallback();
+}
+$("add-copy").addEventListener("click", () => copyText($("add-msg").value, $("add-msg"), $("add-copied")));
+$("sort-panel").addEventListener("click", e => { const b = e.target.closest("button[data-msg]"); if (!b) return;
+  $("add-form").hidden = true; $("add-sent").hidden = false; $("add-sent-h").textContent = "Message for " + b.dataset.msg; $("add-copied").textContent = "";
+  $("add-msg").value = draftMessage(b.dataset.msg); if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", ""); });
+
+// The three views. The page remembers the view and the last row sorted, so a reload comes back to the same place.
+function setView(v, { scroll = false } = {}) {
+  if (!SORT) return;
+  document.body.dataset.view = v; SORTED.view = v; saveSort();
+  const r = $("view-" + v); if (r) r.checked = true;
+  if (scroll) window.scrollTo(0, 0);
+}
+if (SORT) {
+  $("views").hidden = false; $("sort-panel").hidden = false; $("status").hidden = false; document.body.classList.add("has-status");
+  $("views").addEventListener("change", e => { if (e.target.name === "view") setView(e.target.value, { scroll: true }); });
+  setView(["sort", "rank", "result"].includes(SORTED.view) ? SORTED.view : startOrder.some(id => kindOf(id) === "open") ? "sort" : "rank");
+}
+placeQuietly();
 render();
 idle();
+if (SORT && SORTED.view === "sort" && SORTED.last) { const r = document.querySelector('.srow[data-sid="' + SORTED.last + '"]'); if (r) r.scrollIntoView({ block: "center" }); }
 </script>
