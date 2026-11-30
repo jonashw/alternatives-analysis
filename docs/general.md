@@ -140,6 +140,15 @@ To sort one, ask: "If an option did everything else well but fell short on this,
 
 The decision owner does the sorting, on the Criteria Ranker's **Sort** step: every requirement is listed once, and the owner marks each must-have, want or not needed, then ranks only the wants. Give the ranker every requirement that is still open, with scores, so a must-have can be checked option by option. Every choice stays reversible until the AA is decided. A requirement the owner adds there arrives as a draft (`NEW1`): elicit it like any other requirement, give it its number and source, and record the draft id in the Source column.
 
+- **Say what falling short means.** Give each requirement a plain sentence on what an option that falls short would cost the owner (`fall` in the ranker's data), so the owner knows what they would lose before choosing.
+- **The pass score.** A must-have made from a scored requirement passes at a score of **3 or more**, unless the owner sets another pass score for it on the Sort step. Record any score other than 3.
+- **Beyond the floor.** When the options that pass a must-have still differ above its pass score, that difference may count again as a want ("Beyond the floor: ..."), ranked and weighed with the other wants. The owner switches this on per must-have.
+- **Deadlines.** Flag a requirement that is a date (`deadline`). As a must-have it rules out for good any option that misses the date, which can steer a long-term choice; prefer a want, or decide the long-term choice apart from what the date needs.
+- **Not sure** is an answer: the requirement stays visible as undecided, is neither a gate nor weighed, and is listed in the record. Settle it before the AA is decided.
+- **Really two things.** If the owner marks a requirement as two things, split it before sorting (see the numbering rules for split requirements).
+- **Other questions** that are not must-have or want (for example, whether a stopgap could take a date out of the decision) go in the data as their own step, each answer saying what it does. Never mix them in with the requirements.
+- **Warnings.** When every requirement is a must-have, nothing is left to weigh; when one option or none passes every must-have, the must-haves alone make the choice. Check both with the owner before scoring.
+
 ##### The requirements table (required)
 
 Record every requirement in one table. It is the record of what was asked for, and it traces each gate and criterion back to a need:

@@ -140,3 +140,15 @@ test('a criterion may carry a small picture and the draft it came from', () => {
   assert.ok(check({ ...set, criteria: [{ id: 'A', name: 'a', image: 'http://example.test/a.png' }, set.criteria[1]] }).errors.length, 'no plain http');
   assert.ok(check({ ...set, criteria: [{ id: 'A', name: 'a', fromDraft: 'R1' }, set.criteria[1]] }).errors.length, 'a draft id looks like NEW1');
 });
+
+test('sorting helps: fall, deadline, floor, sort and other questions', () => {
+  const set = { title: 'T', sort: true, questions: [{ id: 'STOP', text: 'Is a stopgap OK?', a: 'Yes', aMeans: 'the date leaves the decision', b: 'No', bMeans: 'the date stays in it' }],
+    criteria: [{ id: 'A', name: 'a', fall: 'You lose a', deadline: true, floor: 4 }, { id: 'B', name: 'b' }] };
+  const got = check(set);
+  assert.deepEqual(got.errors, []);
+  assert.equal(got.data.sort, true);
+  assert.equal(got.data.questions[0].bMeans, 'the date stays in it');
+  assert.equal(got.data.criteria[0].floor, 4);
+  assert.ok(check({ ...set, criteria: [{ id: 'A', name: 'a', floor: 7 }, set.criteria[1]] }).errors.length);
+  assert.ok(check({ ...set, sort: 'yes' }).errors.length);
+});
