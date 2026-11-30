@@ -1022,6 +1022,10 @@ const SORT = !LIST || D.sort === true;
 const KINDS = SORTED.kinds;
 // A page saved before sorting existed: what was ranked is a want, what was turned into a gate a must-have.
 if (SORT && !SORTED.v && !Object.keys(KINDS).length && hadRecord && (answers.length || gated.length)) startOrder.forEach(id => { KINDS[id] = gated.includes(id) ? "must" : "want"; });
+// A hand-made must-or-want page published at this same address saved { id: "Must" | "Want" } under its own key (DATA.oldSortKey):
+// its answers carry over once, so republishing it as a ranker keeps them.
+if (SORT && !SORTED.v && !Object.keys(KINDS).length && D0.oldSortKey && !CUSTOM) { try { const o = JSON.parse(localStorage.getItem(D0.oldSortKey) || "null");
+  if (o && typeof o === "object") Object.entries(o).forEach(([id, v]) => { const k = String(v).toLowerCase(); if (byId[id] && (k === "must" || k === "want")) KINDS[id] = k; }); } catch (e) {} }
 SORTED.v = 1;
 Object.keys(KINDS).forEach(id => { if (!byId[id] || !["must", "want", "unsure", "drop"].includes(KINDS[id])) delete KINDS[id]; });
 function kindOf(id) { return SORT ? KINDS[id] || "open" : "want"; }
