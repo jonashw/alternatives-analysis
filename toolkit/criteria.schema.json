@@ -20,7 +20,9 @@
           "name": { "$ref": "#/$defs/text", "description": "One plain sentence saying what good looks like, requirement number first: \"R2 Results reach the right person with no copy and paste\"." },
           "note": { "$ref": "#/$defs/text", "description": "Optional. Shown under the criterion, for example where the analyst is unsure." },
           "scores": { "$ref": "#/$defs/scores", "description": "One decision only: one score per alternative, in order, 0 to 5 (1 poor, 5 excellent)." },
-          "director": { "const": true, "description": "Optional. Scored on the page with one tap per option instead of by scores." }
+          "director": { "const": true, "description": "Optional. Scored on the page with one tap per option instead of by scores." },
+          "image": { "type": "string", "maxLength": 20000, "pattern": "^(https://\\S+|data:image/(png|jpeg|gif|webp|svg\\+xml);base64,[A-Za-z0-9+/=]+)$", "description": "Optional. A small picture shown on the requirement's row: an https address or a data:image URI." },
+          "fromDraft": { "type": "string", "pattern": "^NEW[0-9]{1,3}$", "description": "Optional. The draft id (NEW1) the owner gave this requirement with Add requirement on the page; the draft's sorting and answers carry over to this id." }
         },
         "additionalProperties": false
       }

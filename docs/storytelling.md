@@ -235,6 +235,8 @@ Confirm the requirements with the director before naming any criteria. A criteri
 
 To sort one, ask: "If an option did everything else well but fell short on this, would you still consider it?" "No" makes it a gate. "Yes, but I'd mind" makes it a want. A requirement can be both: a floor that is a gate ("nothing frightening for the youngest viewers") and more above the floor that is a want ("the gentler, the better"). Write the floor as the gate and the rest as the criterion.
 
+The decision owner does the sorting, on the Criteria Ranker's **Sort** step: every requirement is listed once, and the owner marks each must-have, want or not needed, then ranks only the wants. Give the ranker every requirement that is still open, with scores, so a must-have can be checked option by option. Every choice stays reversible until the AA is decided. A requirement the owner adds there arrives as a draft (`NEW1`): elicit it like any other requirement, give it its number and source, and record the draft id in the Source column.
+
 ##### The requirements table (required)
 
 Record every requirement in one table. It is the record of what was asked for, and it traces each gate and criterion back to a need:

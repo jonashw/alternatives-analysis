@@ -4,7 +4,9 @@
 // Pure: no DOM, no storage. The page shows every string from a set as text, never as HTML.
 // The format is documented in toolkit/README.md ("Try it with your own criteria") and criteria.schema.json.
 
-export const LIMITS = { criteria: 40, alternatives: 12, parts: 12, gates: 12, text: 300, json: 40000, link: 2000 };
+export const LIMITS = { criteria: 40, alternatives: 12, parts: 12, gates: 12, text: 300, image: 20000, json: 40000, link: 2000 };
+const IMAGE = /^(https:\/\/\S+|data:image\/(png|jpeg|gif|webp|svg\+xml);base64,[A-Za-z0-9+\/=]+)$/;
+const DRAFT = /^NEW[0-9]{1,3}$/;
 
 // Ids go into answer text such as "COST > EASE", so they hold no spaces, commas, ">" or "=".
 // A name that Object already has (constructor, toString) would clash with the page's lookup tables.
@@ -91,6 +93,13 @@ export const check = json => {
     const o = { id: c.id, name: text(c.name, where + '.name', true) };
     const note = text(c.note, where + '.note'); if (note !== undefined) o.note = note;
     if (c.director === true) o.director = true;
+    // An optional small picture for the requirement's row: an https address or a data:image URI. Shown as an <img>, never as HTML.
+    if (c.image !== undefined) {
+      if (typeof c.image === 'string' && c.image.length <= LIMITS.image && IMAGE.test(c.image)) o.image = c.image;
+      else err(where + '.image must be an https:// address or a data:image/... URI, at most ' + LIMITS.image + ' characters.');
+    }
+    // A draft the owner added on the page ("NEW1"): naming it here carries the draft's sorting and answers over to this id.
+    if (c.fromDraft !== undefined) { if (typeof c.fromDraft === 'string' && DRAFT.test(c.fromDraft)) o.fromDraft = c.fromDraft; else err(where + '.fromDraft must be a draft id such as "NEW1".'); }
     if (c.scores !== undefined) o.scores = c.scores;
     return o;
   });
