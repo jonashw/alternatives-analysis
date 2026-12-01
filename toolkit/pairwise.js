@@ -105,15 +105,19 @@ export const answerText = (given, name = id => id) => `${name(given.a)} ${given.
  * Check questions for a finished run. One insertion run never asks a pair whose answer is implied,
  * so it cannot contradict itself; these re-ask up to `count` neighbouring pairs to see whether the
  * person still agrees. `importance(a, b, position)` says where a reversal would matter most
- * (default: nearest the top). Tied neighbours are not asked.
+ * (default: nearest the top). Tied neighbours are not asked, and neither is the pair the last
+ * question just asked: re-asking it straight away tests nothing (with two items it was the whole
+ * run, so two items get no checks; nor do one or none).
  */
 export const checkQuestions = (state, count = 3, importance = (_a, _b, position) => -position) => {
   const { order, ties, done } = read(state);
   if (!done) return [];
   const tied = (a, b) => ties.some(t => keyOf(t[0], t[1]) === keyOf(a, b));
+  const last = state.answers.at(-1);
+  const justAsked = (a, b) => !!last && keyOf(last.a, last.b) === keyOf(a, b);
   return order.slice(0, -1)
     .map((a, position) => ({ a, b: order[position + 1], position }))
-    .filter(pair => !tied(pair.a, pair.b))
+    .filter(pair => !tied(pair.a, pair.b) && !justAsked(pair.a, pair.b))
     .sort((x, y) => importance(y.a, y.b, y.position) - importance(x.a, x.b, x.position))
     .slice(0, count)
     .map(({ a, b }) => ({ a, b }));
