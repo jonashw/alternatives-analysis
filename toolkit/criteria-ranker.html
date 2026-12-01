@@ -48,6 +48,7 @@ button:focus-visible,.grip:focus-visible,input:focus-visible{outline:2px solid v
 button.primary{background:var(--accent);border-color:var(--accent);color:var(--panel);font-weight:600;padding:9px 14px}
 button:disabled{opacity:.35;cursor:default}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.next-step{justify-content:flex-end;margin-top:14px}
 fieldset{border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:6px 16px}
 legend{font-size:.82rem;color:var(--muted);padding:0;margin-bottom:4px}
 label.opt{display:flex;gap:6px;align-items:center}
@@ -214,6 +215,7 @@ dialog .seg label{flex:1 1 0}
     <ul class="sort" id="sort-list"></ul>
     <div class="row" id="sort-rest-row" hidden><button id="sort-rest" type="button">Make the rest wants</button></div>
     <details id="sort-dropped" hidden><summary id="sort-dropped-sum"></summary><ul class="sort" id="sort-dropped-list" style="margin-top:8px"></ul></details>
+    <div class="row next-step"><button id="to-rank" class="primary" type="button">Continue to ranking</button></div>
   </section>
 
   <!-- Shown on the hosted example page only. A copy with its own DATA hides it and ignores #data= links. -->
@@ -299,6 +301,7 @@ dialog .seg label{flex:1 1 0}
       <div class="row">
         <button id="reset" type="button">Restore the starting order</button>
       </div>
+      <div class="row next-step" id="to-result-row" hidden><button id="to-result" class="primary" type="button">Continue to result</button></div>
     </section>
 
     <div style="display:flex;flex-direction:column;gap:20px;min-width:0" id="side-col">
@@ -475,15 +478,19 @@ const answerText = (given, name = id => id) => `${name(given.a)} ${given.result}
  * Check questions for a finished run. One insertion run never asks a pair whose answer is implied,
  * so it cannot contradict itself; these re-ask up to `count` neighbouring pairs to see whether the
  * person still agrees. `importance(a, b, position)` says where a reversal would matter most
- * (default: nearest the top). Tied neighbours are not asked.
+ * (default: nearest the top). Tied neighbours are not asked, and neither is the pair the last
+ * question just asked: re-asking it straight away tests nothing (with two items it was the whole
+ * run, so two items get no checks; nor do one or none).
  */
 const checkQuestions = (state, count = 3, importance = (_a, _b, position) => -position) => {
   const { order, ties, done } = read(state);
   if (!done) return [];
   const tied = (a, b) => ties.some(t => keyOf(t[0], t[1]) === keyOf(a, b));
+  const last = state.answers.at(-1);
+  const justAsked = (a, b) => !!last && keyOf(last.a, last.b) === keyOf(a, b);
   return order.slice(0, -1)
     .map((a, position) => ({ a, b: order[position + 1], position }))
-    .filter(pair => !tied(pair.a, pair.b))
+    .filter(pair => !tied(pair.a, pair.b) && !justAsked(pair.a, pair.b))
     .sort((x, y) => importance(y.a, y.b, y.position) - importance(x.a, x.b, x.position))
     .slice(0, count)
     .map(({ a, b }) => ({ a, b }));
@@ -1574,7 +1581,7 @@ function placeQuietly() {
 // The finished screen: what the answers did, and the same bar shape as during the questions.
 function idle() {
   const done = answers.length > 0, live = readLive();
-  $("ask-done").textContent = done ? "Done: " + answers.length + " answers" + (checks.length ? ", " + checks.length + " checks" : "") +
+  $("ask-done").textContent = done ? "Done: " + answers.length + (answers.length === 1 ? " answer" : " answers") + (checks.length ? ", " + checks.length + (checks.length === 1 ? " check" : " checks") : "") +
     (keeps.length ? ", " + keeps.length + " big-tie " + (keeps.length === 1 ? "answer" : "answers") : "") +
     (!SORT && gated.length ? " and " + gated.length + " must-haves turned into gates" : "") +
     " set the order below. Check it, drag if needed, then copy it." : "";
@@ -1937,6 +1944,10 @@ function setView(v, { scroll = false } = {}) {
 if (SORT) {
   $("views").hidden = false; $("sort-panel").hidden = false; $("status").hidden = false; document.body.classList.add("has-status");
   $("views").addEventListener("change", e => { if (e.target.name === "view") setView(e.target.value, { scroll: true }); });
+  // Next-step buttons at the foot of Sort and Rank wants: the same as picking the next step at the top.
+  $("to-result-row").hidden = false;
+  $("to-rank").addEventListener("click", e => { e.currentTarget.blur(); setView("rank", { scroll: true }); });
+  $("to-result").addEventListener("click", e => { e.currentTarget.blur(); setView("result", { scroll: true }); });
   setView(["sort", "rank", "result"].includes(SORTED.view) ? SORTED.view : startOrder.some(id => kindOf(id) === "open") ? "sort" : "rank");
 }
 placeQuietly();

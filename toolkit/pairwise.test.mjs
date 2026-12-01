@@ -59,11 +59,30 @@ test('reads answers as text', () => {
 
 test('check questions re-ask neighbours, and a reversal becomes a tie', () => {
   const { state } = judge({ a: 4, b: 3, c: 2, d: 1 })(start(['c', 'a', 'd', 'b']));
-  assert.deepEqual(checkQuestions(state, 2), [{ a: 'a', b: 'b' }, { a: 'b', b: 'c' }]);
+  // The last question was a against b, so the checks start one pair further down.
+  assert.deepEqual(state.answers.at(-1), { a: 'a', b: 'b', result: '>' });
+  assert.deepEqual(checkQuestions(state, 2), [{ a: 'b', b: 'c' }, { a: 'c', b: 'd' }]);
   assert.deepEqual(checkQuestions(state, 1, (_a, _b, position) => position), [{ a: 'c', b: 'd' }]);
   const checked = withChecks(state, [{ a: 'a', b: 'b', preferred: 'b' }, { a: 'b', b: 'c', preferred: 'b' }]);
   assert.deepEqual(checked.order, ['a', 'b', 'c', 'd']);
   assert.deepEqual(checked.ties, [['a', 'b']]);
+});
+
+test('check questions never repeat the question just answered, so two items get none', () => {
+  for (const [x, y] of [['a', 'b'], ['b', 'a']]) {
+    const { state } = judge({ a: 2, b: 1 })(start([x, y]));
+    assert.deepEqual(checkQuestions(state), []);
+  }
+  assert.deepEqual(checkQuestions(start(['a'])), []);
+  assert.deepEqual(checkQuestions(start([])), []);
+  // Three items: whatever the last question was, it is not the first check.
+  const ids = ['a', 'b', 'c'];
+  const perms = xs => xs.length < 2 ? [xs] : xs.flatMap((x, i) => perms([...xs.slice(0, i), ...xs.slice(i + 1)]).map(p => [x, ...p]));
+  for (const p of perms(ids)) {
+    const { state } = judge({ a: 3, b: 2, c: 1 })(start(p));
+    const last = state.answers.at(-1);
+    for (const q of checkQuestions(state)) assert.notDeepEqual([q.a, q.b].sort(), [last.a, last.b].sort());
+  }
 });
 
 test('"about the same" chains into one tie group, whatever order the answers come in', () => {
