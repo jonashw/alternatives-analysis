@@ -1,8 +1,8 @@
-// Criteria sets brought in by paste or by link, so anyone can try the hosted ranker without making a copy.
-// A link carries the set after the #, as base64url of the JSON:  criteria-ranker.html#data=eyJ0aXRsZSI6...
+// Criteria sets brought in by paste or by link, so anyone can try the hosted page without making a copy.
+// A link carries the set after the #, as base64url of the JSON:  requirements.html#data=eyJ0aXRsZSI6...
 // The part after # stays in the browser: it is never sent to the server, so it never reaches its logs.
 // Pure: no DOM, no storage. The page shows every string from a set as text, never as HTML.
-// The format is documented in toolkit/README.md ("Try it with your own criteria") and criteria.schema.json.
+// The format is documented in toolkit/README.md ("Try it with your own criteria") and requirements.schema.json.
 
 export const LIMITS = { criteria: 40, alternatives: 12, parts: 12, gates: 12, text: 300, questions: 6, image: 20000, json: 40000, link: 2000 };
 const IMAGE = /^(https:\/\/\S+|data:image\/(png|jpeg|gif|webp|svg\+xml);base64,[A-Za-z0-9+\/=]+)$/;
@@ -72,15 +72,16 @@ export const check = json => {
     if (v.length > LIMITS.text) err(where + ' is ' + v.length + ' characters; the limit is ' + LIMITS.text + '.');
     return v.trim();
   };
-  const known = ['title', 'key', 'question', 'more', 'noun', 'sort', 'questions', 'criteria', 'alternatives', 'draftWeights', 'gates', 'parts'];
+  const known = ['title', 'key', 'question', 'more', 'noun', 'classify', 'sort', 'questions', 'criteria', 'alternatives', 'draftWeights', 'gates', 'parts'];
   Object.keys(json).filter(k => !known.includes(k)).forEach(k => warnings.push('Left out "' + k + '": the page doesn\'t use it from a pasted set.'));
 
   const out = {};
   out.title = text(json.title, 'title', true);
   if (json.key !== undefined) { if (typeof json.key === 'string' && KEY.test(json.key)) out.key = json.key; else err('key must be 1 to 40 letters, digits, "-" or "_".'); }
   for (const k of ['question', 'more', 'noun']) { const v = text(json[k], k); if (v !== undefined) out[k] = v; }
-  // A list can open with the Sort step (must-have, want, not needed) before any options exist.
-  if (json.sort !== undefined) { if (json.sort === true) out.sort = true; else err('sort must be true, or left out.'); }
+  // A list can open with the Classify step (must-have, want, not sure, not needed) before any options exist.
+  // "sort" is the flag's older name: still read, and written back as "classify".
+  for (const k of ['classify', 'sort']) if (json[k] !== undefined) { if (json[k] === true) out.classify = true; else err(k + ' must be true, or left out.'); }
 
   const crit = json.criteria;
   if (!Array.isArray(crit) || crit.length < 2) { err('criteria must be a list of at least 2.'); return { data: null, errors, warnings }; }
@@ -102,7 +103,7 @@ export const check = json => {
     }
     // A draft the owner added on the page ("NEW1"): naming it here carries the draft's sorting and answers over to this id.
     if (c.fromDraft !== undefined) { if (typeof c.fromDraft === 'string' && DRAFT.test(c.fromDraft)) o.fromDraft = c.fromDraft; else err(where + '.fromDraft must be a draft id such as "NEW1".'); }
-    // Sorting helps: what falling short on it means, in plain words; a deadline flag; the pass score as a must-have (default 3).
+    // Classifying helps: what falling short on it means, in plain words; a deadline flag; the pass score as a must-have (default 3).
     const fall = text(c.fall, where + '.fall'); if (fall !== undefined) o.fall = fall;
     if (c.deadline !== undefined) { if (c.deadline === true) o.deadline = true; else err(where + '.deadline must be true, or left out.'); }
     if (c.floor !== undefined) { if ([1, 2, 3, 4, 5].includes(c.floor)) o.floor = c.floor; else err(where + '.floor must be a whole number from 1 to 5.'); }
@@ -126,12 +127,12 @@ export const check = json => {
   };
   const gateList = (v, where) => {
     if (!Array.isArray(v)) { err(where + ' must be a list of { id, name }.'); return []; }
-    if (v.length > LIMITS.gates) err(where + ' has ' + v.length + ' gates; the limit is ' + LIMITS.gates + '.');
+    if (v.length > LIMITS.gates) err(where + ' has ' + v.length + ' must-haves; the limit is ' + LIMITS.gates + '.');
     return v.map((g, i) => { if (!g || !okId(g.id)) err(where + '[' + i + '].id must be a short code like the criteria ids.');
       return { id: g && g.id, name: text(g && g.name, where + '[' + i + '].name', true) }; });
   };
 
-  // Other yes-or-no questions for the Sort step, each answer saying what it does: { id, text, a, aMeans, b, bMeans }.
+  // Other yes-or-no questions for the Classify step, each answer saying what it does: { id, text, a, aMeans, b, bMeans }.
   if (json.questions !== undefined) {
     if (!Array.isArray(json.questions) || json.questions.length > LIMITS.questions) err('questions must be a list of at most ' + LIMITS.questions + '.');
     else out.questions = json.questions.map((q, i) => { const w = 'questions[' + i + ']';
@@ -174,7 +175,7 @@ export const check = json => {
         });
         o.gates = {};
         Object.entries(p.gates && typeof p.gates === 'object' ? p.gates : {}).forEach(([id, v]) => {
-          if (!gateIds.includes(id)) err(where + '.gates names ' + JSON.stringify(id) + ', which is not a gate id.');
+          if (!gateIds.includes(id)) err(where + '.gates names ' + JSON.stringify(id) + ', which is not a must-have id (gates).');
           else o.gates[id] = passList(v, n, where + '.gates.' + id);
         });
         if (p.ownGates !== undefined) {
@@ -201,24 +202,30 @@ export const check = json => {
 };
 
 /**
- * Where a pasted set's answers are saved in the browser. It joins the set's key (if any) with a hash of its ids in order,
- * so a link can never land on another set's answers, and rewording a criterion (same ids) keeps the answers and is flagged.
+ * Where a pasted set's answers are saved in the browser.
+ * A set with a key saves under that key alone, so the same decision sent again (reworded, with a requirement added,
+ * or later with options and scores) keeps the owner's choices and answers, as a copy with the same DATA.key does.
+ * The key must belong to one decision only. A set without a key saves under a hash of its ids in order,
+ * so a link can never land on another set's answers.
  */
-export const storageKey = data => {
+const idHash = data => {
   let h = 0x811c9dc5;
   for (const ch of data.criteria.map(c => c.id).join(',')) { h ^= ch.charCodeAt(0); h = Math.imul(h, 0x01000193) >>> 0; }
-  return 'custom-' + (data.key ? data.key + '-' : '') + h.toString(16).padStart(8, '0');
+  return h.toString(16).padStart(8, '0');
 };
+export const storageKey = data => data.key ? 'custom-key-' + data.key : 'custom-' + idHash(data);
+/** Where a keyed set was saved before 2026-12-03 (key plus id hash): the page moves answers from there once. */
+export const oldStorageKey = data => 'custom-' + (data.key ? data.key + '-' : '') + idHash(data);
 
 /** A small set to start from, for the paste box. */
 export const SAMPLE = {
-  title: 'Rank what matters for our next team offsite',
+  title: 'What matters for our next team offsite',
   alternatives: ['A City hotel', 'B Cabin in the hills', 'C Our own office'],
   criteria: [
-    { id: 'COST', name: 'R1 Fits the budget, travel included', scores: [2, 3, 5] },
-    { id: 'FOCUS', name: 'R2 Few distractions, so we finish the planning', scores: [3, 5, 1] },
-    { id: 'TRAVEL', name: 'R3 Everyone can get there in under two hours', scores: [4, 2, 5] },
-    { id: 'FUN', name: 'R4 Something people look forward to', scores: [4, 5, 1] }
+    { id: 'COST', name: 'R1 We stay inside our budget, travel included, so we need no extra sign-off', scores: [2, 3, 5] },
+    { id: 'FOCUS', name: 'R2 When we sit down to plan, nothing pulls us away, so we leave with the plan finished', scores: [3, 5, 1] },
+    { id: 'TRAVEL', name: 'R3 Each of us can get there in under two hours, so nobody loses a day to travel', scores: [4, 2, 5] },
+    { id: 'FUN', name: 'R4 We look forward to going, so everyone turns up', scores: [4, 5, 1] }
   ],
   draftWeights: { COST: 30, FOCUS: 30, TRAVEL: 20, FUN: 20 }
 };

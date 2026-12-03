@@ -1,15 +1,15 @@
 // Tests for custom.js: pasted and linked criteria sets.  node --test toolkit/custom.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { read, check, fromFragment, fragmentText, toLink, toBase64url, fromBase64url, storageKey, SAMPLE, LIMITS } from './custom.js';
+import { read, check, fromFragment, fragmentText, toLink, toBase64url, fromBase64url, storageKey, oldStorageKey, SAMPLE, LIMITS } from './custom.js';
 
 const list = { title: 'Which site hurts most when down', criteria: [{ id: 'A', name: 'Site A' }, { id: 'B', name: 'Site B' }] };
 
 test('the sample set is valid and round-trips through a link', () => {
   const got = check(SAMPLE);
   assert.deepEqual(got.errors, []);
-  const link = toLink(got.data, 'https://alternatives.jonashw.dev/toolkit/criteria-ranker.html#old');
-  assert.ok(link.startsWith('https://alternatives.jonashw.dev/toolkit/criteria-ranker.html#data='));
+  const link = toLink(got.data, 'https://alternatives.jonashw.dev/toolkit/requirements.html#old');
+  assert.ok(link.startsWith('https://alternatives.jonashw.dev/toolkit/requirements.html#data='));
   assert.ok(!/[+/=]/.test(link.split('#data=')[1]), 'base64url, no padding');
   assert.deepEqual(fromFragment('#' + link.split('#')[1]).data, got.data);
 });
@@ -101,20 +101,24 @@ test('saved answers are keyed to the set: same ids share, other ids do not', () 
   assert.equal(storageKey(a), storageKey(reworded));
   assert.notEqual(storageKey(a), storageKey(other));
   assert.ok(storageKey(a).startsWith('custom-'));
-  assert.ok(storageKey({ ...a, key: 'mine' }).startsWith('custom-mine-'));
+  // With a key, the key alone decides: the same decision with a requirement added keeps its answers.
+  assert.equal(storageKey({ ...a, key: 'mine' }), 'custom-key-mine');
+  assert.equal(storageKey({ ...other, key: 'mine' }), 'custom-key-mine');
+  assert.ok(oldStorageKey({ ...a, key: 'mine' }).startsWith('custom-mine-'));
+  assert.equal(oldStorageKey(a), storageKey(a));
 });
 
-test("the ranker page's copy of custom.js matches custom.js", async () => {
+test("the page's copy of custom.js matches custom.js", async () => {
   const { readFileSync } = await import('node:fs');
   const { engineIn, inlined } = await import('./inline.mjs');
-  const page = readFileSync(new URL('./criteria-ranker.html', import.meta.url), 'utf8');
+  const page = readFileSync(new URL('./requirements.html', import.meta.url), 'utf8');
   const source = readFileSync(new URL('./custom.js', import.meta.url), 'utf8');
   assert.equal(engineIn(page, 'custom.js'), inlined(source, 'custom.js', 'Custom'), 'Run: node toolkit/inline.mjs');
 });
 
 test('the JSON Schema accepts the sample and names the same limits', async () => {
   const { readFileSync } = await import('node:fs');
-  const schema = JSON.parse(readFileSync(new URL('./criteria.schema.json', import.meta.url), 'utf8'));
+  const schema = JSON.parse(readFileSync(new URL('./requirements.schema.json', import.meta.url), 'utf8'));
   assert.equal(schema.properties.criteria.maxItems, LIMITS.criteria);
   assert.equal(schema.$defs.text.maxLength, LIMITS.text);
   for (const k of Object.keys(SAMPLE)) assert.ok(k in schema.properties, k);
@@ -141,14 +145,21 @@ test('a criterion may carry a small picture and the draft it came from', () => {
   assert.ok(check({ ...set, criteria: [{ id: 'A', name: 'a', fromDraft: 'R1' }, set.criteria[1]] }).errors.length, 'a draft id looks like NEW1');
 });
 
-test('sorting helps: fall, deadline, floor, sort and other questions', () => {
-  const set = { title: 'T', sort: true, questions: [{ id: 'STOP', text: 'Is a stopgap OK?', a: 'Yes', aMeans: 'the date leaves the decision', b: 'No', bMeans: 'the date stays in it' }],
+test('classifying helps: fall, deadline, floor, classify and other questions', () => {
+  const set = { title: 'T', classify: true, questions: [{ id: 'STOP', text: 'Is a stopgap OK?', a: 'Yes', aMeans: 'the date leaves the decision', b: 'No', bMeans: 'the date stays in it' }],
     criteria: [{ id: 'A', name: 'a', fall: 'You lose a', deadline: true, floor: 4 }, { id: 'B', name: 'b' }] };
   const got = check(set);
   assert.deepEqual(got.errors, []);
-  assert.equal(got.data.sort, true);
+  assert.equal(got.data.classify, true);
   assert.equal(got.data.questions[0].bMeans, 'the date stays in it');
   assert.equal(got.data.criteria[0].floor, 4);
   assert.ok(check({ ...set, criteria: [{ id: 'A', name: 'a', floor: 7 }, set.criteria[1]] }).errors.length);
-  assert.ok(check({ ...set, sort: 'yes' }).errors.length);
+  assert.ok(check({ ...set, classify: "yes" }).errors.length);
+});
+
+test('the older flag name "sort" is still read, and written back as "classify"', () => {
+  const got = check({ title: 'T', sort: true, criteria: [{ id: 'A', name: 'a' }, { id: 'B', name: 'b' }] });
+  assert.deepEqual(got.errors, []);
+  assert.equal(got.data.classify, true);
+  assert.equal(got.data.sort, undefined);
 });

@@ -1,19 +1,20 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://alternatives.jonashw.dev/toolkit/criteria.schema.json",
-  "title": "Criteria Ranker criteria set",
-  "description": "A criteria set for https://alternatives.jonashw.dev/toolkit/criteria-ranker.html, pasted into 'Try it with your own criteria' or carried in a link as #data=<base64url of this JSON>. Three shapes: a plain list (title + criteria), one decision (add alternatives and scores), or a parent with parts (add parts). See toolkit/README.md, 'Try it with your own criteria'.",
+  "$id": "https://alternatives.jonashw.dev/toolkit/requirements.schema.json",
+  "title": "Requirements Elicitation Tool requirements set",
+  "description": "A criteria set for https://alternatives.jonashw.dev/toolkit/requirements.html, pasted into 'Try it with your own criteria' or carried in a link as #data=<base64url of this JSON>. Three shapes: a plain list (title + criteria), one decision (add alternatives and scores), or a parent with parts (add parts). See toolkit/README.md, 'Try it with your own criteria'.",
   "type": "object",
   "required": ["title", "criteria"],
   "properties": {
     "title": { "$ref": "#/$defs/text", "description": "The page heading, such as \"Rank what matters for the team chat tool\"." },
-    "key": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$", "description": "Optional. Joined with a hash of the criteria ids to name where answers are saved in the viewer's browser." },
+    "key": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$", "description": "Names where answers are saved in the viewer's browser. Give every real decision a key of its own and keep it each time the set is sent again (reworded, with requirements added, or with options and scores), so the owner's choices carry over. Without a key, answers are saved under a hash of the ids." },
     "question": { "$ref": "#/$defs/text", "description": "List only: the question on each pair. Default \"Which matters more to you?\"." },
     "more": { "$ref": "#/$defs/text", "description": "List only: as in \"Last time you said: X matters more\". Default \"matters more\"." },
     "noun": { "$ref": "#/$defs/text", "description": "List only: what the items are, plural. Default \"criteria\"." },
-    "sort": { "const": true, "description": "Optional, for a list without alternatives: open with the Sort step (must-have, want, not sure, not needed) before any options exist." },
+    "classify": { "const": true, "description": "For a list without alternatives: open with the Classify step (must-have, want, not sure, not needed) before any options exist. This is how a decision owner first meets draft requirements." },
+    "sort": { "const": true, "description": "Older name for classify. Still read; write classify." },
     "questions": {
-      "type": "array", "maxItems": 6, "description": "Optional. Other yes-or-no questions, asked in their own step on the Sort page, each answer saying what it does.",
+      "type": "array", "maxItems": 6, "description": "Optional. Other yes-or-no questions, asked in their own step on the Classify step, each answer saying what it does.",
       "items": { "type": "object", "required": ["id", "text", "a", "aMeans", "b", "bMeans"], "additionalProperties": false,
         "properties": { "id": { "$ref": "#/$defs/id" }, "text": { "$ref": "#/$defs/text" }, "a": { "$ref": "#/$defs/text" }, "aMeans": { "$ref": "#/$defs/text" }, "b": { "$ref": "#/$defs/text" }, "bMeans": { "$ref": "#/$defs/text" } } }
     },
@@ -28,8 +29,8 @@
           "scores": { "$ref": "#/$defs/scores", "description": "One decision only: one score per alternative, in order, 0 to 5 (1 poor, 5 excellent)." },
           "director": { "const": true, "description": "Optional. Scored on the page with one tap per option instead of by scores." },
           "image": { "type": "string", "maxLength": 20000, "pattern": "^(https://\\S+|data:image/(png|jpeg|gif|webp|svg\\+xml);base64,[A-Za-z0-9+/=]+)$", "description": "Optional. A small picture shown on the requirement's row: an https address or a data:image URI." },
-          "fall": { "$ref": "#/$defs/text", "description": "Optional. What falling short on this requirement means, in plain words, shown on the Sort step." },
-          "deadline": { "const": true, "description": "Optional. The requirement is a date. As a must-have, the Sort step warns that a date can steer a long-term choice." },
+          "fall": { "$ref": "#/$defs/text", "description": "Optional. What falling short on this requirement means, in plain words, shown on the Classify step." },
+          "deadline": { "const": true, "description": "Optional. The requirement is a date. As a must-have, the Classify step warns that a date can steer a long-term choice." },
           "floor": { "type": "integer", "minimum": 1, "maximum": 5, "description": "Optional. The score an option needs to pass this requirement as a must-have. Default 3; the owner can change it on the page." },
           "fromDraft": { "type": "string", "pattern": "^NEW[0-9]{1,3}$", "description": "Optional. The draft id (NEW1) the owner gave this requirement with Add requirement on the page; the draft's sorting and answers carry over to this id." }
         },
@@ -46,7 +47,7 @@
     },
     "gates": {
       "type": "array", "maxItems": 12, "items": { "$ref": "#/$defs/gate" },
-      "description": "Pass or fail checks (viability gates). One decision: each gate also has pass, one 1 or 0 per alternative. Parent with parts: id and name here, results in each part's gates."
+      "description": "Must-haves already settled, as pass or fail checks (the field keeps its older name, gates). One decision: each gate also has pass, one 1 or 0 per alternative. Parent with parts: id and name here, results in each part's gates."
     },
     "parts": {
       "type": "array", "minItems": 1, "maxItems": 12,

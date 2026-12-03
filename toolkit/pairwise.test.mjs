@@ -185,7 +185,7 @@ test('check answers read as plain answers', () => {
 test("the ranker page's copy of the engine matches pairwise.js", async () => {
   const { readFileSync } = await import('node:fs');
   const { engineIn, inlined } = await import('./inline.mjs');
-  const page = readFileSync(new URL('./criteria-ranker.html', import.meta.url), 'utf8');
+  const page = readFileSync(new URL('./requirements.html', import.meta.url), 'utf8');
   const source = readFileSync(new URL('./pairwise.js', import.meta.url), 'utf8');
   assert.equal(engineIn(page), inlined(source), 'Run: node toolkit/inline.mjs');
 });
@@ -193,7 +193,7 @@ test("the ranker page's copy of the engine matches pairwise.js", async () => {
 test('upgrading a ranker keeps its decision and takes the new page', async () => {
   const { readFileSync } = await import('node:fs');
   const { upgrade } = await import('./upgrade.mjs');
-  const template = readFileSync(new URL('./criteria-ranker.html', import.meta.url), 'utf8');
+  const template = readFileSync(new URL('./requirements.html', import.meta.url), 'utf8');
   const old = '<title>Old Ranker</title><header><h1>Old decision</h1></header>\n<script>\nconst DATA = {\n  key: "old-one",\n  criteria: []\n};\n</script>' +
     '<p class="small" style="margin-top:8px">Old note.</p>';
   const page = upgrade(old, template);
