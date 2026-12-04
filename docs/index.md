@@ -8,6 +8,8 @@ The specification comes in three variants. Pick the one that fits the decision:
 - **[General](https://alternatives.jonashw.dev/general.md)**: domain-general, for decisions in any field.
 - **[Storytelling](https://alternatives.jonashw.dev/storytelling.md)**: for story decisions: scripts, cutscenes, characters and lore. Adds a required wild option, the director's call on close margins, settings of use, and decisions made of parts.
 
+New to requirements? Start with **[Writing Good Requirements](https://alternatives.jonashw.dev/writing-requirements.md)**: what a good requirement looks like, seven rules with a weak and a better version of each, how to tell a must-have from a want, and a two-minute check.
+
 ### What differs between the variants
 
 All three share the method: requirements written and checked with requirements-engineering practice (a required requirements table that traces each one to a must-have or criterion), first shown to the owner on the Requirements Elicitation Tool's Classify step and classified there as must-haves or wants, a must-haves check, criteria in the owner's voice with the situation held constant, a weighted matrix, the owner's pairwise ranking (with the big-tie question) and the robustness tests. They differ in words, examples and a few extras.
