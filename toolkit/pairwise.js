@@ -261,8 +261,8 @@ export const keepQuestion = (groups, keeps, { limit = 3, repeat = true } = {}) =
 /** The groups with more than `limit` members. */
 export const bigTies = (groups, limit = 3) => groups.filter(g => g.length > limit);
 
-/** A keep answer as text: "MEDIA over CLAUDE+NOTE+TAP", "none of A+B+C+D", "musts TAP+PRIV of TAP+PRIV+A+B". */
-export const keepText = k => k.mustHaves ? 'musts ' + k.mustHaves.join('+') + ' of ' + k.from.join('+')
+/** A keep answer as text: "MEDIA over CLAUDE+NOTE+TAP", "none of A+B+C+D", "must-haves TAP+PRIV of TAP+PRIV+A+B". */
+export const keepText = k => k.mustHaves ? 'must-haves ' + k.mustHaves.join('+') + ' of ' + k.from.join('+')
   : k.keep === '=' ? 'none of ' + k.from.join('+')
   : k.keep + ' over ' + k.from.filter(id => id !== k.keep).join('+');
 
@@ -271,7 +271,7 @@ export const parseKeeps = text => {
   const parts = text.split(';').map(x => x.trim()).filter(Boolean);
   const ids = s => s.split('+').map(x => x.trim()).filter(Boolean);
   const out = parts.map(x => {
-    let m = /^(?:musts|gates)\s+(\S+)\s+of\s+(\S+)$/.exec(x);   // "gates" is the word records used before 2026-12-04
+    let m = /^(?:must-haves|gates)\s+(\S+)\s+of\s+(\S+)$/.exec(x);   // "gates" is the word records used before 2026-12-04
     if (m) return { from: ids(m[2]), mustHaves: ids(m[1]) };
     m = /^none of\s+(\S+)$/.exec(x); if (m) return { from: ids(m[1]), keep: '=' };
     m = /^(\S+)\s+over\s+(\S+)$/.exec(x); if (m) return { from: [m[1], ...ids(m[2])], keep: m[1] };

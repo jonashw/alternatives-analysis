@@ -12,5 +12,6 @@ Jon said, on sources: "I love these references and I wish they were more apparen
 Jon said, on "gate": "I like "Musts" or "Must-Haves" better." On user stories: "A good user story is a good requirement ... I prefer the version with "so I ___" at the end because it provides the elusive WHY." (typos fixed)
 Jon said, on the rename: "Break cleanly and broadcast. Please make the instructions so clear and my consent so apparent that projects can handle conversions without my assistance."
 Jon said, when the first build kept `gates` as a data field name: "I don't care. DDD indicates we should use the language of our domain and I don't want gates in the domain, only musts or must-haves" (typos fixed). On Not sure rows: "Block with an option to continue provisionally, so the user is fully aware."
+Jon said, when the record used "musts" beside "must-have": "Why not be consistent. One concept, one word."
 Observed: the voice rule sat in a side note about criteria, the quality review did not check it, and the toolkit's own examples broke it. The page was named for its second job (ranking).
 Inferred (my reading): Jon wants the tool, not the conversation, to be where he approves anything, and wants each rule to show its source at the point of use.

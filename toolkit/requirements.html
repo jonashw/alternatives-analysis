@@ -290,7 +290,7 @@ dialog .seg label{flex:1 1 0}
       <div class="pair" id="ask-pair"><button class="choice" id="ask-a" type="button"></button><button class="choice" id="ask-b" type="button"></button></div>
       <p class="merged-note" id="ask-merged" hidden></p>
       <div class="many" id="ask-many" hidden></div>
-      <div class="row" id="ask-musts-row" hidden><button id="ask-musts" type="button">These are must-haves, not trade-offs</button></div>
+      <div class="row" id="ask-mustHaves-row" hidden><button id="ask-mustHaves-open" type="button">These are must-haves, not trade-offs</button></div>
       <div class="changed-note" id="ask-mustHaves" hidden>
         <span>Tick the ones an option either meets or doesn't. They become must-haves: they lose their weight, and an option that fails one is vetoed. Each option passes where its score is 3 or more; you can switch any of them afterwards.</span>
         <div id="ask-mustHaves-list" style="display:flex;flex-direction:column;gap:6px"></div>
@@ -367,7 +367,7 @@ dialog .seg label{flex:1 1 0}
     <p class="small">Say what's missing in your own words. It joins the list now as a draft, so you can keep going. Then send it to Claude in the thread: Claude asks a few follow-up questions, writes it up with its number and source, and adds it to the analysis.</p>
     <textarea id="add-text" maxlength="300" rows="3" aria-label="What's missing"></textarea>
     <div class="seg" role="radiogroup" aria-label="Must-have or want">
-      <label><input type="radio" name="add-kind" value="must"><span>Must-have</span></label>
+      <label><input type="radio" name="add-kind" value="mustHave"><span>Must-have</span></label>
       <label><input type="radio" name="add-kind" value="want"><span>Want</span></label>
     </div>
     <div class="row"><button id="add-go" class="primary" type="button" disabled>Add to the list</button><button id="add-cancel" type="button">Cancel</button></div>
@@ -647,8 +647,8 @@ const keepQuestion = (groups, keeps, { limit = 3, repeat = true } = {}) => {
 /** The groups with more than `limit` members. */
 const bigTies = (groups, limit = 3) => groups.filter(g => g.length > limit);
 
-/** A keep answer as text: "MEDIA over CLAUDE+NOTE+TAP", "none of A+B+C+D", "musts TAP+PRIV of TAP+PRIV+A+B". */
-const keepText = k => k.mustHaves ? 'musts ' + k.mustHaves.join('+') + ' of ' + k.from.join('+')
+/** A keep answer as text: "MEDIA over CLAUDE+NOTE+TAP", "none of A+B+C+D", "must-haves TAP+PRIV of TAP+PRIV+A+B". */
+const keepText = k => k.mustHaves ? 'must-haves ' + k.mustHaves.join('+') + ' of ' + k.from.join('+')
   : k.keep === '=' ? 'none of ' + k.from.join('+')
   : k.keep + ' over ' + k.from.filter(id => id !== k.keep).join('+');
 
@@ -657,7 +657,7 @@ const parseKeeps = text => {
   const parts = text.split(';').map(x => x.trim()).filter(Boolean);
   const ids = s => s.split('+').map(x => x.trim()).filter(Boolean);
   const out = parts.map(x => {
-    let m = /^(?:musts|gates)\s+(\S+)\s+of\s+(\S+)$/.exec(x);   // "gates" is the word records used before 2026-12-04
+    let m = /^(?:must-haves|gates)\s+(\S+)\s+of\s+(\S+)$/.exec(x);   // "gates" is the word records used before 2026-12-04
     if (m) return { from: ids(m[2]), mustHaves: ids(m[1]) };
     m = /^none of\s+(\S+)$/.exec(x); if (m) return { from: ids(m[1]), keep: '=' };
     m = /^(\S+)\s+over\s+(\S+)$/.exec(x); if (m) return { from: [m[1], ...ids(m[2])], keep: m[1] };
@@ -992,7 +992,7 @@ if (CUSTOM && CUSTOM.key) { try { const old = Custom.oldStorageKey(CUSTOM);
   [["rank-order-", ["", "-gates", "-mustHaves", "-imported", "-live", "-record", "-sort"]], ["director-scores-", [""]]].forEach(([pre, sfxs]) => sfxs.forEach(sfx => {
     const v = localStorage.getItem(pre + old + sfx); if (v !== null && localStorage.getItem(pre + SKEY + sfx) === null) localStorage.setItem(pre + SKEY + sfx, v); })); } catch (e) {} }
 // Sorting: each requirement is a must-have, a want, not needed, or still open. Drafts are requirements the owner added on the page.
-// { kinds: { id: "must" | "want" | "drop" }, hist: [{ id, from, to }], drafts: [{ id, name }], view, last }
+// { kinds: { id: "mustHave" | "want" | "unsure" | "drop" }, hist: [{ id, from, to }], drafts: [{ id, name }], view, last }
 // Answers saved before 2026-12-04 use the older word "gate" for a must-have. Bring them to today's names, once.
 try { const moved = localStorage.getItem(KEY + "-gates");
   if (moved !== null) { if (localStorage.getItem(KEY + "-mustHaves") === null) localStorage.setItem(KEY + "-mustHaves", moved); localStorage.removeItem(KEY + "-gates"); }
@@ -1077,24 +1077,27 @@ try { mustHaveOver = JSON.parse(localStorage.getItem(KEY + "-mustHaves") || "{}"
 const SORT = !LIST || D.sort === true || D.classify === true;
 const KINDS = SORTED.kinds;
 // A page saved before sorting existed: what was ranked is a want, what was turned into a mustHave a must-have.
-if (SORT && !SORTED.v && !Object.keys(KINDS).length && hadRecord && (answers.length || mustIds.length)) startOrder.forEach(id => { KINDS[id] = mustIds.includes(id) ? "must" : "want"; });
+if (SORT && !SORTED.v && !Object.keys(KINDS).length && hadRecord && (answers.length || mustIds.length)) startOrder.forEach(id => { KINDS[id] = mustIds.includes(id) ? "mustHave" : "want"; });
 // A hand-made must-or-want page published at this same address saved { id: "Must" | "Want" } under its own key (DATA.oldSortKey):
 // its answers carry over once, so republishing it as a ranker keeps them.
 if (SORT && !SORTED.v && !Object.keys(KINDS).length && D0.oldSortKey && !CUSTOM) { try { const o = JSON.parse(localStorage.getItem(D0.oldSortKey) || "null");
-  if (o && typeof o === "object") Object.entries(o).forEach(([id, v]) => { const k = String(v).toLowerCase(); if (byId[id] && (k === "must" || k === "want")) KINDS[id] = k; }); } catch (e) {} }
+  if (o && typeof o === "object") Object.entries(o).forEach(([id, v]) => { const k = String(v).toLowerCase(); if (byId[id] && (k === "must" || k === "want")) KINDS[id] = k === "must" ? "mustHave" : k; }); } catch (e) {} }
 SORTED.v = 1;
-Object.keys(KINDS).forEach(id => { if (!byId[id] || !["must", "want", "unsure", "drop"].includes(KINDS[id])) delete KINDS[id]; });
+// Choices saved before 2026-12-04 call a must-have "must": bring them to today's word.
+Object.keys(KINDS).forEach(id => { if (KINDS[id] === "must") KINDS[id] = "mustHave"; });
+SORTED.hist.forEach(h => { if (h && h.from === "must") h.from = "mustHave"; if (h && h.to === "must") h.to = "mustHave"; });
+Object.keys(KINDS).forEach(id => { if (!byId[id] || !["mustHave", "want", "unsure", "drop"].includes(KINDS[id])) delete KINDS[id]; });
 function kindOf(id) { return SORT ? KINDS[id] || "open" : "want"; }
 // A want is ranked and weighed. A must-have whose options still differ above its pass score can also be weighed for
 // what lies beyond the floor ("Beyond the floor: ..."): then it is both a mustHave and a want.
-function isWant(id) { const k = kindOf(id); return k === "want" || (k === "must" && !!SORTED.above[id] && !byId[id].director); }
+function isWant(id) { const k = kindOf(id); return k === "want" || (k === "mustHave" && !!SORTED.above[id] && !byId[id].director); }
 // The pass score of a must-have: the owner's choice, else the analysis's, else 3.
 function floorOf(id) { const f = Number(SORTED.floors[id] || byId[id].floor); return f >= 1 && f <= 5 ? f : 3; }
 // Fixed mustHaves the analysis set (DATA.mustHaves): the owner confirms each one, or calls it not needed.
 function mustHaveOn(g) { return SORTED.mustHaves[g.id] !== "drop"; }
 // The criterion's wording, marked when it is weighed for what lies above a must-have's floor.
-function label(id) { return (kindOf(id) === "must" && SORTED.above[id] ? "Beyond the floor: " : "") + byId[id].name; }
-function syncMustIds() { mustIds = SORT ? startOrder.filter(id => KINDS[id] === "must") : []; }
+function label(id) { return (kindOf(id) === "mustHave" && SORTED.above[id] ? "Beyond the floor: " : "") + byId[id].name; }
+function syncMustIds() { mustIds = SORT ? startOrder.filter(id => KINDS[id] === "mustHave") : []; }
 syncMustIds();
 if (!placed) placed = order.filter(isWant);
 function saveSort() { try { localStorage.setItem(KEY + "-sort", JSON.stringify(SORTED)); } catch (e) {} }
@@ -1487,7 +1490,7 @@ function fillMany(from, was) {
   });
 }
 function showMustHavePicker(on) {
-  $("ask-mustHaves").hidden = !on; $("ask-many").hidden = on; $("ask-musts-row").hidden = on || LIST;
+  $("ask-mustHaves").hidden = !on; $("ask-many").hidden = on; $("ask-mustHaves-row").hidden = on || LIST;
   if (!on) return;
   const w = where(), was = earlierNow(w), list = $("ask-mustHaves-list"); list.innerHTML = "";
   w.q.from.forEach(id => {
@@ -1515,7 +1518,7 @@ function next() {
   if (w.kind === "done") return finish();
   const reviewing = run.ses.prior.length > 0 || run.priorChecks.length > 0 || run.priorKeeps.length > 0;
   const keep = w.kind === "keep", was = earlierNow(w);
-  $("ask-pair").hidden = keep; $("ask-many").hidden = !keep; $("ask-musts-row").hidden = !keep || LIST; $("ask-mustHaves").hidden = true;
+  $("ask-pair").hidden = keep; $("ask-many").hidden = !keep; $("ask-mustHaves-row").hidden = !keep || LIST; $("ask-mustHaves").hidden = true;
   $("ask-same").innerHTML = keep ? "Can't pick one <kbd>=</kbd>" : "About the same <kbd>=</kbd>";
   $("ask-same").title = keep ? "I can't pick one: keep them tied (=)" : "About the same (=)";
   if (keep) {
@@ -1523,7 +1526,7 @@ function next() {
     $("ask-q").textContent = "If you could only keep one of these, which?";
     $("ask-q").nextElementSibling.textContent = "(1 to " + Math.min(9, w.q.from.length) + ")";
     $("ask-progress").textContent = "Big tie: " + w.q.from.length + " about the same · " + (keepMode() === "floor" ? "until three are left" : "once per group") + " · Stop skips the rest";
-    $("ask-musts").classList.toggle("was", !!(was && was.mustHaves));
+    $("ask-mustHaves-open").classList.toggle("was", !!(was && was.mustHaves));
     mergedNote(w);
   } else {
     $("ask-merged").hidden = true;
@@ -1587,7 +1590,7 @@ function finish() {
   order = mergeOrder(order, wantsOrder); ties = P.tiesOf(kept.groups).concat(outside);
   placed = Array.from(new Set(placed.concat(wantsOrder))); keepModeUsed = keepMode();
   // "These are must-haves, not trade-offs" sorts them as must-haves, the same as on the Sort step (and Undo takes it back).
-  kept.mustIds.forEach(id => { if (kindOf(id) !== "must") { SORTED.hist.push({ id, from: kindOf(id), to: "must" }); KINDS[id] = "must"; } });
+  kept.mustIds.forEach(id => { if (kindOf(id) !== "mustHave") { SORTED.hist.push({ id, from: kindOf(id), to: "mustHave" }); KINDS[id] = "mustHave"; } });
   syncMustIds(); saveSort();
   answeredNames = currentNames(); run = null; saveLive(); showLive(false);
   idle(); render();
@@ -1700,7 +1703,7 @@ $("ask-replay-go").addEventListener("click", () => { const x = readCopied($("ask
 $("ask-a").addEventListener("click", () => give(where().q.a));
 $("ask-b").addEventListener("click", () => give(where().q.b));
 $("ask-many").addEventListener("click", e => { const b = e.target.closest("button[data-keep]"); if (b && run) give(b.dataset.keep); });
-$("ask-musts").addEventListener("click", () => { if (run) showMustHavePicker(true); });
+$("ask-mustHaves-open").addEventListener("click", () => { if (run) showMustHavePicker(true); });
 $("ask-mustHaves-cancel").addEventListener("click", () => showMustHavePicker(false));
 $("ask-mustHaves-go").addEventListener("click", () => {
   const ids = Array.from($("ask-mustHaves-list").querySelectorAll("input:checked")).map(i => i.value);
@@ -1811,7 +1814,7 @@ function scoredParts(id) { return PARTS.filter(p => !p.twoWay && !byId[id].direc
 function short(alt) { const c = String(alt).split(" ")[0]; return c.length <= 3 && c !== alt ? c : alt; }
 function rulesOut(id) {
   return scoredParts(id).flatMap(p => p.alternatives.map((alt, j) => {
-    const v = rawScore(p, id, j), pass = kindOf(id) === "must" ? tieMustHavePass(p, id, j) : v === null ? null : v >= floorOf(id) ? 1 : 0;
+    const v = rawScore(p, id, j), pass = kindOf(id) === "mustHave" ? tieMustHavePass(p, id, j) : v === null ? null : v >= floorOf(id) ? 1 : 0;
     return pass === 0 ? (MULTI ? p.name + ": " : "") + short(alt) + " (" + rawScore(p, id, j) + ")" : null; })).filter(Boolean);
 }
 // The options still standing (passing every mustHave), by part.
@@ -1826,7 +1829,7 @@ function sameLeft(id) {
 function differsAbove(id) {
   return scoredParts(id).some(p => { const v = aliveIn(p).map(j => rawScore(p, id, j)).filter(x => x !== null && x >= floorOf(id)); return new Set(v).size > 1; });
 }
-const KIND_OPTS = [["must", "Must\u2011have"], ["want", "Want"], ["unsure", "Not sure"], ["drop", "Not needed"]];
+const KIND_OPTS = [["mustHave", "Must\u2011have"], ["want", "Want"], ["unsure", "Not sure"], ["drop", "Not needed"]];
 function seg(name, label, opts, current, data) {
   return '<div class="seg" role="radiogroup" aria-label="' + esc(label) + '">' + opts.map(([v, t]) =>
     '<label><input type="radio" name="' + esc(name) + '" value="' + v + '" ' + data + (String(current) === String(v) ? " checked" : "") + '><span>' + t + '</span></label>').join("") + '</div>';
@@ -1837,11 +1840,11 @@ function renderSort() {
   const row = id => { const c = byId[id], k = kindOf(id), scored = scoredParts(id).length > 0, out = scored ? rulesOut(id) : [];
     const info = [];
     if (c.fall) info.push('<div class="fall">' + (/^falling short/i.test(c.fall) ? esc(c.fall) : '<strong>Falling short:</strong> ' + esc(c.fall)) + '</div>');
-    if (scored) info.push('<div class="small">' + (k === "must" ? (out.length ? "Rules out " + esc(out.join(", ")) : "Rules out none of the options")
+    if (scored) info.push('<div class="small">' + (k === "mustHave" ? (out.length ? "Rules out " + esc(out.join(", ")) : "Rules out none of the options")
       : (out.length ? "As a must-have it would rule out " + esc(out.join(", ")) : "As a must-have it would rule out none of the options")) + '.</div>');
-    if (k === "must" && c.deadline) info.push('<div class="warn">This is a deadline. A date as a must-have can steer a long-term choice: an option that misses it is out for good. Consider making it a want, or deciding the long-term choice apart from what is needed by the date.</div>');
-    if (k === "must" && scored) info.push('<div class="row small"><span>Passes at</span>' + seg("f-" + id, "Pass score for " + c.name, [1, 2, 3, 4, 5].map(n => [n, n + "+"]), floorOf(id), 'data-floor="' + esc(id) + '"') + '</div>');
-    if (k === "must" && scored && (differsAbove(id) || SORTED.above[id])) info.push('<div class="small">' + sw(!!SORTED.above[id], "Also weigh what's above the floor, as a want", 'data-above="' + esc(id) + '"') + '</div>');
+    if (k === "mustHave" && c.deadline) info.push('<div class="warn">This is a deadline. A date as a must-have can steer a long-term choice: an option that misses it is out for good. Consider making it a want, or deciding the long-term choice apart from what is needed by the date.</div>');
+    if (k === "mustHave" && scored) info.push('<div class="row small"><span>Passes at</span>' + seg("f-" + id, "Pass score for " + c.name, [1, 2, 3, 4, 5].map(n => [n, n + "+"]), floorOf(id), 'data-floor="' + esc(id) + '"') + '</div>');
+    if (k === "mustHave" && scored && (differsAbove(id) || SORTED.above[id])) info.push('<div class="small">' + sw(!!SORTED.above[id], "Also weigh what's above the floor, as a want", 'data-above="' + esc(id) + '"') + '</div>');
     if (k === "want" && sameLeft(id) !== null) info.push('<div class="small">Every option still standing scores ' + sameLeft(id) + ' here, so it no longer separates them. You could call it not needed.</div>');
     return '<li class="srow' + (SORTED.last === id ? ' last' : '') + '" data-sid="' + esc(id) + '">' + (c.image ? thumb(c) : '<span class="nothumb"></span>') +
       '<div class="txt"><span class="name">' + esc(c.name) + '</span> <span class="small">(' + esc(id) + ')</span>' +
@@ -1861,7 +1864,7 @@ function renderSort() {
   $("fixed-mustHaves").hidden = !MUST_HAVES.length;
   $("fixed-mustHaves").innerHTML = !MUST_HAVES.length ? "" : '<p class="small" style="margin:0 0 6px">Must-haves the analysis already set and checked option by option. Confirm each one, or call it not needed.</p><ul class="sort">' +
     MUST_HAVES.map(g => '<li class="srow"><span class="nothumb"></span><div class="txt"><span class="name">' + esc(g.name) + '</span> <span class="small">(' + esc(g.id) + ')</span></div>' +
-      seg("g-" + g.id, g.name, [["must", "Must-have"], ["drop", "Not needed"]], mustHaveOn(g) ? "must" : "drop", 'data-gk="' + esc(g.id) + '"') + '</li>').join("") + '</ul>';
+      seg("g-" + g.id, g.name, [["mustHave", "Must-have"], ["drop", "Not needed"]], mustHaveOn(g) ? "mustHave" : "drop", 'data-gk="' + esc(g.id) + '"') + '</li>').join("") + '</ul>';
   // Other questions: set in the data, asked in a step of their own, each answer saying what it does.
   $("other-qs").hidden = !QUESTIONS.length;
   $("other-qs").innerHTML = !QUESTIONS.length ? "" : '<h3 style="margin:0">Questions first</h3><ul class="sort">' + QUESTIONS.map(q =>
@@ -1869,8 +1872,8 @@ function renderSort() {
     '<div class="small">' + esc(q.a) + ': ' + esc(q.aMeans) + '. ' + esc(q.b) + ': ' + esc(q.bMeans) + '.</div></div>' +
     seg("q-" + q.id, q.text, [["a", q.a], ["b", q.b]], SORTED.qs[q.id] || "", 'data-q="' + esc(q.id) + '"') + '</li>').join("") + '</ul>';
   // Warnings in words: every requirement a must-have, or one option or none left standing.
-  const warn = [], musts = startOrder.filter(id => kindOf(id) === "must").length, wants = startOrder.filter(id => kindOf(id) === "want").length;
-  if (musts > 1 && !wants && !startOrder.some(id => kindOf(id) === "open")) warn.push("Every requirement is a must-have, so nothing is left to weigh: the options that pass all of them can't be told apart. Is each one really a deal-breaker?");
+  const warn = [], mustHaveCount = startOrder.filter(id => kindOf(id) === "mustHave").length, wants = startOrder.filter(id => kindOf(id) === "want").length;
+  if (mustHaveCount > 1 && !wants && !startOrder.some(id => kindOf(id) === "open")) warn.push("Every requirement is a must-have, so nothing is left to weigh: the options that pass all of them can't be told apart. Is each one really a deal-breaker?");
   PARTS.filter(p => !p.twoWay).forEach(p => { const al = aliveIn(p), where = MULTI ? p.name + ": " : "";
     if (!al.length) warn.push(where + "No option passes every must-have. Loosen one, or find another option.");
     else if (al.length === 1 && p.alternatives.length > 1) warn.push(where + "Only " + p.alternatives[al[0]] + " passes every must-have, so the must-haves alone make this choice."); });
@@ -1880,9 +1883,9 @@ function renderSort() {
 }
 function renderStatus() {
   if (!SORT) return;
-  const n = k => startOrder.filter(id => kindOf(id) === k).length, must = n("must") + MUST_HAVES.filter(mustHaveOn).length, open = n("open");
+  const n = k => startOrder.filter(id => kindOf(id) === k).length, mustHaveCount = n("mustHave") + MUST_HAVES.filter(mustHaveOn).length, open = n("open");
   const split = startOrder.filter(id => SORTED.split[id]).length;
-  $("st-counts").textContent = must + " must-have · " + n("want") + " want · " + (n("unsure") ? n("unsure") + " not sure · " : "") + n("drop") + " not needed · " + open + " still open" + (split ? " · " + split + " to split" : "");
+  $("st-counts").textContent = mustHaveCount + " must-have · " + n("want") + " want · " + (n("unsure") ? n("unsure") + " not sure · " : "") + n("drop") + " not needed · " + open + " still open" + (split ? " · " + split + " to split" : "");
   const parts = [];
   const scored = PARTS.filter(p => !p.twoWay);
   if (scored.length) {
