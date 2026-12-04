@@ -10,3 +10,5 @@ table { border-collapse: collapse; display: block; overflow-x: auto; }
 th, td { border: 1px solid var(--border); padding: 6px 13px; }
 code { background: var(--code); padding: .2em .4em; border-radius: 6px; font-size: 85%; }
 .katex-display { overflow-x: auto; overflow-y: hidden; }
+pre { overflow-x: auto; background: var(--code); padding: 12px; border-radius: 6px; }
+pre code { background: none; padding: 0; }
