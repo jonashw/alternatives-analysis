@@ -1,4 +1,4 @@
-// Copies the page's modules into criteria-ranker.html, so the published page is one file that works anywhere
+// Copies the page's modules into requirements.html, so the published page is one file that works anywhere
 // (a Claude artifact, the toolkit site, or a file opened from disk) while the rules stay in one tested place.
 // Two modules: pairwise.js (the question engine, as `Pairwise`) and custom.js (pasted and linked criteria sets, as `Custom`).
 // Run after editing either:  node toolkit/inline.mjs
@@ -35,9 +35,9 @@ export const engineIn = (page, file = 'pairwise.js') => {
 };
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const pagePath = here('./criteria-ranker.html');
+  const pagePath = here('./requirements.html');
   let page = readFileSync(pagePath, 'utf8');
   for (const m of MODULES) page = withEngine(page, readFileSync(here('./' + m.file), 'utf8'), m.file, m.name);
   writeFileSync(pagePath, page);
-  console.log('Copied ' + MODULES.map(m => m.file).join(' and ') + ' into criteria-ranker.html');
+  console.log('Copied ' + MODULES.map(m => m.file).join(' and ') + ' into requirements.html');
 }

@@ -1,4 +1,4 @@
-// Moves a ranker already in use onto the current criteria-ranker.html, keeping what belongs to its decision:
+// Moves a ranker already in use onto the current requirements.html, keeping what belongs to its decision:
 // the <title>, the <header> (heading and intro), the DATA block and the note under the scores table.
 // Saved answers in the viewer's browser carry over, because the page keeps the same DATA.key.
 // Usage:  node toolkit/upgrade.mjs old-ranker.html > new-ranker.html
@@ -27,6 +27,6 @@ export const upgrade = (oldPage, template) => {
 };
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const template = readFileSync(new URL('./criteria-ranker.html', import.meta.url), 'utf8');
+  const template = readFileSync(new URL('./requirements.html', import.meta.url), 'utf8');
   process.stdout.write(upgrade(readFileSync(process.argv[2], 'utf8'), template));
 }

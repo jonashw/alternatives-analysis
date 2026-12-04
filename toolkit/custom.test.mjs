@@ -1,15 +1,15 @@
 // Tests for custom.js: pasted and linked criteria sets.  node --test toolkit/custom.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { read, check, fromFragment, fragmentText, toLink, toBase64url, fromBase64url, storageKey, SAMPLE, LIMITS } from './custom.js';
+import { read, check, fromFragment, fragmentText, toLink, toBase64url, fromBase64url, storageKey, oldStorageKey, SAMPLE, LIMITS } from './custom.js';
 
 const list = { title: 'Which site hurts most when down', criteria: [{ id: 'A', name: 'Site A' }, { id: 'B', name: 'Site B' }] };
 
 test('the sample set is valid and round-trips through a link', () => {
   const got = check(SAMPLE);
   assert.deepEqual(got.errors, []);
-  const link = toLink(got.data, 'https://alternatives.jonashw.dev/toolkit/criteria-ranker.html#old');
-  assert.ok(link.startsWith('https://alternatives.jonashw.dev/toolkit/criteria-ranker.html#data='));
+  const link = toLink(got.data, 'https://alternatives.jonashw.dev/toolkit/requirements.html#old');
+  assert.ok(link.startsWith('https://alternatives.jonashw.dev/toolkit/requirements.html#data='));
   assert.ok(!/[+/=]/.test(link.split('#data=')[1]), 'base64url, no padding');
   assert.deepEqual(fromFragment('#' + link.split('#')[1]).data, got.data);
 });
@@ -87,8 +87,8 @@ test('limits hold', () => {
 
 test('a parent with parts is checked too', () => {
   const parts = { title: 'p', criteria: [{ id: 'L', name: 'lore' }, { id: 'D', name: 'delight', director: true }],
-    gates: [{ id: 'SAFE', name: 'safe' }],
-    parts: [{ id: 'P1', name: 'one', alternatives: ['x', 'y'], scores: { L: [4, 3] }, gates: { SAFE: [1, 0] } }, { id: 'P2', name: 'two', twoWay: true }] };
+    mustHaves: [{ id: 'SAFE', name: 'safe' }],
+    parts: [{ id: 'P1', name: 'one', alternatives: ['x', 'y'], scores: { L: [4, 3] }, mustHaves: { SAFE: [1, 0] } }, { id: 'P2', name: 'two', twoWay: true }] };
   assert.deepEqual(check(parts).errors, []);
   assert.equal(check({ ...parts, parts: [{ ...parts.parts[0], scores: { NOPE: [1, 1] } }] }).data, null);
   assert.equal(check({ ...parts, alternatives: ['a', 'b'] }).data, null);
@@ -101,32 +101,36 @@ test('saved answers are keyed to the set: same ids share, other ids do not', () 
   assert.equal(storageKey(a), storageKey(reworded));
   assert.notEqual(storageKey(a), storageKey(other));
   assert.ok(storageKey(a).startsWith('custom-'));
-  assert.ok(storageKey({ ...a, key: 'mine' }).startsWith('custom-mine-'));
+  // With a key, the key alone decides: the same decision with a requirement added keeps its answers.
+  assert.equal(storageKey({ ...a, key: 'mine' }), 'custom-key-mine');
+  assert.equal(storageKey({ ...other, key: 'mine' }), 'custom-key-mine');
+  assert.ok(oldStorageKey({ ...a, key: 'mine' }).startsWith('custom-mine-'));
+  assert.equal(oldStorageKey(a), storageKey(a));
 });
 
-test("the ranker page's copy of custom.js matches custom.js", async () => {
+test("the page's copy of custom.js matches custom.js", async () => {
   const { readFileSync } = await import('node:fs');
   const { engineIn, inlined } = await import('./inline.mjs');
-  const page = readFileSync(new URL('./criteria-ranker.html', import.meta.url), 'utf8');
+  const page = readFileSync(new URL('./requirements.html', import.meta.url), 'utf8');
   const source = readFileSync(new URL('./custom.js', import.meta.url), 'utf8');
   assert.equal(engineIn(page, 'custom.js'), inlined(source, 'custom.js', 'Custom'), 'Run: node toolkit/inline.mjs');
 });
 
 test('the JSON Schema accepts the sample and names the same limits', async () => {
   const { readFileSync } = await import('node:fs');
-  const schema = JSON.parse(readFileSync(new URL('./criteria.schema.json', import.meta.url), 'utf8'));
+  const schema = JSON.parse(readFileSync(new URL('./requirements.schema.json', import.meta.url), 'utf8'));
   assert.equal(schema.properties.criteria.maxItems, LIMITS.criteria);
   assert.equal(schema.$defs.text.maxLength, LIMITS.text);
   for (const k of Object.keys(SAMPLE)) assert.ok(k in schema.properties, k);
 });
 
-test('one decision can carry gates with a result per alternative', () => {
+test('one decision can carry mustHaves with a result per alternative', () => {
   const base = { title: 't', alternatives: ['x', 'y'], criteria: [{ id: 'A', name: 'a', scores: [1, 2] }, { id: 'B', name: 'b', scores: [3, 4] }] };
-  const ok = check({ ...base, gates: [{ id: 'LEGAL', name: 'Meets the law', pass: [1, 0] }] });
+  const ok = check({ ...base, mustHaves: [{ id: 'LEGAL', name: 'Meets the law', pass: [1, 0] }] });
   assert.deepEqual(ok.errors, []);
-  assert.deepEqual(ok.data.gates, [{ id: 'LEGAL', name: 'Meets the law', pass: [1, 0] }]);
-  assert.ok(check({ ...base, gates: [{ id: 'LEGAL', name: 'x', pass: [1] }] }).errors[0].includes('gates[0].pass'));
-  assert.ok(check({ title: 't', criteria: base.criteria.map(({ scores, ...c }) => c), gates: [{ id: 'G', name: 'g' }] }).warnings.some(w => w.includes('"gates"')));
+  assert.deepEqual(ok.data.mustHaves, [{ id: 'LEGAL', name: 'Meets the law', pass: [1, 0] }]);
+  assert.ok(check({ ...base, mustHaves: [{ id: 'LEGAL', name: 'x', pass: [1] }] }).errors[0].includes('mustHaves[0].pass'));
+  assert.ok(check({ title: 't', criteria: base.criteria.map(({ scores, ...c }) => c), mustHaves: [{ id: 'G', name: 'g' }] }).warnings.some(w => w.includes('"mustHaves"')));
 });
 
 test('a criterion may carry a small picture and the draft it came from', () => {
@@ -141,14 +145,34 @@ test('a criterion may carry a small picture and the draft it came from', () => {
   assert.ok(check({ ...set, criteria: [{ id: 'A', name: 'a', fromDraft: 'R1' }, set.criteria[1]] }).errors.length, 'a draft id looks like NEW1');
 });
 
-test('sorting helps: fall, deadline, floor, sort and other questions', () => {
-  const set = { title: 'T', sort: true, questions: [{ id: 'STOP', text: 'Is a stopgap OK?', a: 'Yes', aMeans: 'the date leaves the decision', b: 'No', bMeans: 'the date stays in it' }],
+test('classifying helps: fall, deadline, floor, classify and other questions', () => {
+  const set = { title: 'T', classify: true, questions: [{ id: 'STOP', text: 'Is a stopgap OK?', a: 'Yes', aMeans: 'the date leaves the decision', b: 'No', bMeans: 'the date stays in it' }],
     criteria: [{ id: 'A', name: 'a', fall: 'You lose a', deadline: true, floor: 4 }, { id: 'B', name: 'b' }] };
   const got = check(set);
   assert.deepEqual(got.errors, []);
-  assert.equal(got.data.sort, true);
+  assert.equal(got.data.classify, true);
   assert.equal(got.data.questions[0].bMeans, 'the date stays in it');
   assert.equal(got.data.criteria[0].floor, 4);
   assert.ok(check({ ...set, criteria: [{ id: 'A', name: 'a', floor: 7 }, set.criteria[1]] }).errors.length);
-  assert.ok(check({ ...set, sort: 'yes' }).errors.length);
+  assert.ok(check({ ...set, classify: "yes" }).errors.length);
+});
+
+test('the older flag name "sort" is still read, and written back as "classify"', () => {
+  const got = check({ title: 'T', sort: true, criteria: [{ id: 'A', name: 'a' }, { id: 'B', name: 'b' }] });
+  assert.deepEqual(got.errors, []);
+  assert.equal(got.data.classify, true);
+  assert.equal(got.data.sort, undefined);
+});
+
+test('the older field names (gates, ownGates, ownGateResults) are read as must-haves', () => {
+  const old = { title: 'T', criteria: [{ id: 'L', name: 'l' }, { id: 'M', name: 'm' }], gates: [{ id: 'SAFE', name: 'safe' }],
+    parts: [{ id: 'P1', name: 'one', alternatives: ['x', 'y'], scores: { L: [4, 3] }, gates: { SAFE: [1, 0] },
+      ownGates: [{ id: 'OWN', name: 'own' }], ownGateResults: { OWN: [1, 1] } }] };
+  const got = check(old);
+  assert.deepEqual(got.errors, []);
+  assert.deepEqual(got.warnings, []);
+  assert.deepEqual(got.data.mustHaves, [{ id: 'SAFE', name: 'safe' }]);
+  assert.deepEqual(got.data.parts[0].mustHaves, { SAFE: [1, 0] });
+  assert.deepEqual(got.data.parts[0].ownMustHaveResults, { OWN: [1, 1] });
+  assert.equal(JSON.stringify(got.data).includes('ates'), false);
 });

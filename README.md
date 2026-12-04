@@ -14,6 +14,6 @@ Build locally with `build/build.sh` (needs pandoc); output goes to `_site/`. Pus
 
 ## Toolkit
 
-`toolkit/` holds the tools that go with the spec, served at `/toolkit/`. See `toolkit/README.md`. Tests: `node --test toolkit/pairwise.test.mjs`.
+`toolkit/` holds the tools that go with the spec, served at `/toolkit/`. The main one is the Requirements Elicitation Tool (`toolkit/requirements.html`): the decision owner classifies the requirements there first, then ranks the wants. See `toolkit/README.md`. Tests: `node --test toolkit/pairwise.test.mjs toolkit/custom.test.mjs`.
 
 This repo is owned by Jon's Career project, which makes all spec and tooling changes.

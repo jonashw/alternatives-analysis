@@ -2,7 +2,7 @@
 
 > A decision-matrix-driven story decision record: the story choice is the output of a weighted comparison of viable alternatives, not an assertion made up front.
 >
-> **Method:** A weighted decision matrix scored with the **Weighted Sum Model (WSM)**, also known as Simple Additive Weighting (SAW), a standard **multi-criteria decision analysis (MCDA)** technique, with weights set by the director through ordinal pairwise ranking, paired with explicit sensitivity and robustness analysis (dominance check, winning-margin and critical-weight analysis, score flip points, and Monte Carlo simulation), plus **viability gates** that veto options without hiding them.
+> **Method:** A weighted decision matrix scored with the **Weighted Sum Model (WSM)**, also known as Simple Additive Weighting (SAW), a standard **multi-criteria decision analysis (MCDA)** technique, with weights set by the director through ordinal pairwise ranking, paired with explicit sensitivity and robustness analysis (dominance check, winning-margin and critical-weight analysis, score flip points, and Monte Carlo simulation), plus **viability must-haves** that veto options without hiding them.
 >
 > **Scope:** This specification is contextualized to **storytelling and storycrafting**: stories, scripts, cutscenes, characters and lore, and any authored sequence an audience lives through (including interactive and live sequences). A [general-purpose variant](https://alternatives.jonashw.dev/general.md) and a [software variant](https://alternatives.jonashw.dev/software.md) are maintained separately.
 >
@@ -29,8 +29,8 @@ Each story AA document must include:
 5. A **But / Therefore pass** on the first draft, and again on the chosen beats at the close (see But / Therefore).
 6. A list of **departures from reality**, when the story shows real things (see Departures from Reality).
 7. A final decision with clear justification.
-8. A log of every **vetoed** option and the gate that stopped it.
-9. The story's requirements sorted into **gates** (must-haves) and **wants** (trade-offs) with the director, before any scoring. Only wants become weighted criteria. Each requirement is recorded in the requirements table with how it is tested, its source, and the gate or criterion it became.
+8. A log of every **vetoed** option and the must-have that stopped it.
+9. The story's requirements written in the voice of whoever measures value, first shown to the director on the Requirements Elicitation Tool's Classify step (never as a list in the conversation), and classified there as **must-haves** or **wants** (trade-offs), before any scoring. Only wants become weighted criteria. Each requirement is recorded in the requirements table with how it is tested, its source, and the must-have or criterion it became.
 
 ---
 
@@ -83,7 +83,7 @@ The parent owns everything the parts share:
 
 - the story question for the whole piece, and its background,
 - the **settings of use**,
-- the **gates**,
+- the **must-haves**,
 - the **criteria ranking** (the director's weights), which every part uses unless it has its own (see below),
 - the list of parts, and the **roll-up** of their winners.
 
@@ -99,10 +99,10 @@ Each part is a mini AA (three to four criteria, no Monte Carlo unless the margin
 | **After the story** | What can the viewer do once it ends: replay, explore, play? |
 | **Visual style and level of realism** | See Standard Part: Visual Style and Level of Realism. |
 
-### How gates pass down
+### How must-haves pass down
 
-1. Every gate and setting of use in the parent binds **every** part. A part never drops or loosens an inherited gate.
-2. A part may **add** a gate of its own. It applies to that part only, and is listed in the parent's gate table with the part named.
+1. Every must-have and setting of use in the parent binds **every** part. A part never drops or loosens an inherited must-have.
+2. A part may **add** a must-have of its own. It applies to that part only, and is listed in the parent's must-have table with the part named.
 3. A part may rank its own criteria when its priorities really differ from the parent's. Record that it did, and why.
 
 ### How part winners roll up
@@ -120,7 +120,7 @@ Then, in the parent:
 3. **Whole-piece But / Therefore pass** on the assembled script (per entry point and per screen when it is non-linear).
 4. The parent has a decision matrix of its own **only** when there are whole-piece alternatives to compare (for example, two complete assemblies). Otherwise its decision is the roll-up table.
 
-The [Criteria Ranker](https://alternatives.jonashw.dev/toolkit/criteria-ranker.html?example=parts) can hold a parent and its parts on one page: one ranking, the shared gates shown once, a row of 1 to 5 the director taps for each option's delight score, and the roll-up table.
+The [Requirements Elicitation Tool](https://alternatives.jonashw.dev/toolkit/requirements.html?example=parts) can hold a parent and its parts on one page: one ranking, the shared must-haves shown once, a row of 1 to 5 the director taps for each option's delight score, and the roll-up table.
 
 ---
 
@@ -129,13 +129,13 @@ The [Criteria Ranker](https://alternatives.jonashw.dev/toolkit/criteria-ranker.h
 When a decision is revisited, write a **new AA that supersedes the old one**. Never rewrite the old AA: it is the record of what was known and decided at the time.
 
 1. **Link both ways.** The new AA's **Supersedes** field links the old one. Once the new AA is `FINAL`, change only two things on the old one: its **Status** becomes `SUPERSEDED`, and its **Superseded by** field links the new AA. Leave the rest of the old AA untouched.
-2. **Say what changed.** Right after the Background, add a **What Changed** section. Cover what is new in the situation, which requirements, gates, criteria and alternatives were added, dropped or reworded, and the old result in one line.
+2. **Say what changed.** Right after the Background, add a **What Changed** section. Cover what is new in the situation, which requirements, must-haves, criteria and alternatives were added, dropped or reworded, and the old result in one line.
 3. **Keep ids stable.** A requirement, criterion or alternative that means the same thing keeps its old id. A reworded one keeps its id and is listed under What Changed. A new one gets a new id, and a dropped id is never reused.
-   - **Split:** a requirement that splits keeps its id as a stem with letter suffixes, so R2 becomes R2a and R2b. This also covers a requirement that becomes a gate floor plus a want (R4a the gate, R4b the want). Each part names its parent in the Source column, for example "split from R2 in [old AA]". The parent counts as split, not dropped: What Changed lists "R2 split into R2a, R2b", and the bare id is never reused.
+   - **Split:** a requirement that splits keeps its id as a stem with letter suffixes, so R2 becomes R2a and R2b. This also covers a requirement that becomes a must-have floor plus a want (R4a the must-have, R4b the want). Each part names its parent in the Source column, for example "split from R2 in [old AA]". The parent counts as split, not dropped: What Changed lists "R2 split into R2a, R2b", and the bare id is never reused.
    - **Merge:** requirements that merge keep the lowest of their ids. The merged requirement's Source lists the ids folded into it, and What Changed lists "R5 and R8 merged into R5".
    - **Report every id.** What Changed sorts every old id into kept, reworded, split, merged or dropped, and lists the new ids.
 4. **Cite the old AA.** In the requirements table, a requirement that carries over names the old AA as its Source.
-5. **Rank again.** Changed criteria need fresh weights, so the decision owner ranks again in a new ranker. Give the new Criteria Ranker its own `DATA.key`, and leave the old ranker and its answers as they are.
+5. **Rank again.** Changed criteria need fresh weights, so the decision owner ranks again on a new copy of the Requirements Elicitation Tool. Give the new copy its own `DATA.key`, and leave the old copy and its answers as they are.
 6. **Keep the chain.** If the old AA itself superseded another, don't repeat that history. The links already lead back through it.
 7. **Hand off as a new AA.** When one project or agent redoes an AA that another project owns, its handoff asks for a new superseding AA, never an edit to the old one, and never an "earlier pass" note folded into it. Only the project that owns the old AA changes its Status and Superseded by fields, and only once the new AA is `FINAL`.
 8. **Old AA without ids.** If the old AA never numbered its requirements, criteria or alternatives, the new AA numbers them for the first time. What Changed names each old item by its wording (in quotes), gives the id it now has, and sorts it into kept, reworded, split, merged or dropped as usual. From then on those ids follow the rules above.
@@ -154,7 +154,7 @@ When a decision is revisited, write a **new AA that supersedes the old one**. Ne
 | **Status** | `DRAFT` · `READY FOR REVIEW` · `DEFERRED` · `FINAL` · `SUPERSEDED` |
 | **Supersedes** | The earlier AA or AAs this one replaces, linked, with their dates (see Revisiting a Decision). Leave blank for a first AA |
 | **Superseded by** | Set only once a newer AA is final, linked. The only other field changed on a superseded AA is its Status |
-| **Decision trigger** | Only for a `DEFERRED` AA: the event that forces the decision, how that event is noticed (by whom or by what, and how it reaches the decision owner), and how soon after it the decision is made. Not called a gate: a gate is a must-have (see Requirements: Gates and Wants) |
+| **Decision trigger** | Only for a `DEFERRED` AA: the event that forces the decision, how that event is noticed (by whom or by what, and how it reaches the decision owner), and how soon after it the decision is made. Not a must-have, which is a requirement (see Requirements: Must-Haves and Wants) |
 | **Check back** | Only for a `DEFERRED` AA: a date to re-read the trigger even if it has not fired |
 | **Source author** | Whose material this touches (their words are never changed without their say) |
 | **Scorer bias** | Who proposed which options, and any leaning declared *before* scoring |
@@ -177,7 +177,7 @@ List every setting where the story will be watched, and who is watching. The sam
 
 Standard settings to consider: **adult alone**, **kid with a grown-up**, **kid alone**, and **big screen with no hands** (a wall, a TV or a projector running on its own). Add others as needed (a live reading, a classroom).
 
-Each setting can bring its own gates. The standard one is **Works unattended**: when any setting has nobody to tap, every beat must play, advance and read without input. A beat that waits for a tap fails this gate.
+Each setting can bring its own must-haves. The standard one is **Works unattended**: when any setting has nobody to tap, every beat must play, advance and read without input. A beat that waits for a tap fails this must-have.
 
 ### Decision
 
@@ -211,73 +211,101 @@ Effort replaces cost. Measure it as **time to a proof of concept**, meaning how 
 
 ### Analysis
 
-#### Requirements: Gates and Wants
+#### Requirements: Must-Haves and Wants
 
-Confirm the requirements with the director before naming any criteria. A criterion can only be as clear as the requirement behind it, so write the requirements with care first. The rules below are a short subset of requirements-engineering practice (ISO/IEC/IEEE 29148, the INCOSE Guide for Writing Requirements, EARS; see Sources).
+A criterion can only be as clear as the requirement behind it, so write the requirements with care before naming any criteria. The rules below are established requirements-engineering and interviewing practice. Each rule names its source where it is used; the full references are under Sources.
 
-##### Eliciting
+**Two channels, two jobs:**
 
-- **Start from real moments.** Ask "Tell me about the last time this went wrong" or "...went well" before asking what the director wants. A requirement drawn from a real loss is sharper than one imagined (the critical-incident technique).
-- **Know who measures value.** Name whose value each requirement serves: the director themselves, or the organization or users they stand in for. Write it in that voice (see Write in the voice of whoever measures value under Weight Elicitation).
+- **The conversation is for the interview.** Ask about real moments, listen, and ask why (see The interview). It is not for getting a list approved.
+- **The page is for approval.** The director first meets the draft requirements on the **Classify** step of the [Requirements Elicitation Tool](https://alternatives.jonashw.dev/toolkit/requirements.html), through a link the analyst prepares: `requirements.html#data=...` with `"classify": true`, before any options exist (see "Requirements first" in the [toolkit README](https://alternatives.jonashw.dev/toolkit/README.md)). There the director marks each requirement must-have, want, not sure or not needed, adds what is missing, and copies the result back.
+- **Never list the requirements in the conversation for approval.** A list in the conversation asks the director to approve the same words again every time one of them changes. The page keeps every earlier choice and asks only about what is new.
+
+The order is: who is affected, the interview, the draft, the link, the classifying, the premortem, and only then criteria.
+
+##### Who is affected
+
+Before drafting, list whose needs count (stakeholder identification: ISO/IEC/IEEE 29148; Robertson and Robertson's Volere process). Beyond the director and the people the result is for, ask about:
+
+- whoever **pays** for it, at the start and every month after;
+- whoever **keeps it going** and fixes it when it breaks;
+- whoever is **affected without choosing it**: people whose data, time or attention it touches;
+- whoever can **say no**: a law, a policy, an approver, a platform's rules;
+- the director **a year from now**, who inherits the choice.
+
+Each one named is a source of requirements. Record who each requirement came from in the Source column.
+
+##### The interview
+
+Hold the interview in the conversation, with these techniques:
+
+- **Start from real moments** (the critical incident technique: Flanagan 1954). Ask "Tell me about the last time this went wrong" or "...went well" before asking what the director wants. Ask what happened, not what they think in general. A requirement drawn from a real loss is sharper than one imagined.
+- **Ask why until you reach the reason** (laddering: Reynolds and Gutman 1988; fundamental versus means objectives: Keeney 1992). When the director names a feature or a solution, ask "Why does that matter to you?", and ask again of the answer, until they name something they value for its own sake. That answer is the "so I ___" of the requirement.
+- **Know who measures value.** Name whose value each requirement serves: the director themselves, or the organization or people they stand in for. Write it in that voice (see Writing each requirement).
+- **Imagine it went badly** (the premortem: Klein 2007). After the director has classified the requirements, ask once: "Imagine we made this choice, and a year from now it has gone badly. What went wrong?" Expect a short story of one or two failures, or "nothing comes to mind", which is a fine answer. Each failure is either covered by a requirement already (say which one), or it is a new draft requirement, which goes onto the page like any other. This is the check for what is missing.
 
 ##### Writing each requirement
 
-- **One requirement per statement.** If it has an "and" joining two needs, split it.
-- **Open with the situation** when it only applies in one: "When a site blocks saving, I can still get it in". This is the event-driven form of EARS and of job stories ("When ___, I want to ___, so I can ___").
-- **No vague words.** "Little", "easy", "fast", "simple" and "user-friendly" mean different things to different readers. Give a number or define the level: "It costs me under $5 a month", not "It costs me little".
-- **The need, not a solution.** "My captures can leave with me if I switch", not "Has an export button".
-- **Same term, same thing.** Use one word for each thing throughout, and define any term a newcomer would not know.
+- **Write it as a story, in the voice of whoever measures value** (user stories: the Connextra template of 2001, popularized by Cohn 2004; job stories: Klement). Use "When ___, I ___, so I ___" or "As a ___, I ___, so that ___". The director should see themselves, or the people they stand in for, in every sentence: "R2 When I watch the scene, the joke lands without anyone explaining it, so I laugh instead of being told why", not "Humor clarity". When the director is a proxy, such as an employee deciding for an organization or a team deciding for its users, write in the voice of those people: "R5 A viewer who missed the first part can follow this one, so they stay to the end". People take in and recall a statement about themselves better than the same fact stated impersonally (the self-reference effect: Rogers, Kuiper and Kirker 1977), so a requirement in the director's voice can be classified and ranked at a glance.
+- **End with the why** (the "reason" of Connextra's role, feature, reason; INCOSE asks for a rationale on every requirement). The "so I ___" clause says what the director gets from it. If you cannot write it, go back to the interview and ask why. The same clause, turned around, gives the sentence on what falling short means.
+- **One requirement per statement** (ISO/IEC/IEEE 29148: singular). If it has an "and" joining two needs, split it.
+- **Open with the situation** when it only applies in one: "When a site blocks saving, I can still get it in" (the event-driven form of EARS: Mavin et al. 2009; job stories: Klement).
+- **No vague words** (INCOSE). "Little", "easy", "fast", "simple" and "user-friendly" mean different things to different readers. Give a number or define the level: "It costs me under $5 a month", not "It costs me little".
+- **The need, not a solution** (Keeney 1992; INCOSE). "My captures can leave with me if I switch", not "Has an export button".
+- **Same term, same thing** (INCOSE). Use one word for each thing throughout, and define any term a newcomer would not know.
 
-##### Sorting into gates and wants
+##### Classifying: must-haves and wants
 
-- **Gate (must-have).** An option that falls short is out, however well it does elsewhere. Gates are pass or fail and carry no weight.
+- **Must-have.** An option that falls short is out, however well it does elsewhere. Must-haves are pass or fail and carry no weight.
 - **Want (trade-off).** The director would give up some of it to get more of another. Only wants become criteria in the matrix.
 
-To sort one, ask: "If an option did everything else well but fell short on this, would you still consider it?" "No" makes it a gate. "Yes, but I'd mind" makes it a want. A requirement can be both: a floor that is a gate ("nothing frightening for the youngest viewers") and more above the floor that is a want ("the gentler, the better"). Write the floor as the gate and the rest as the criterion.
+The split is an old one. Kepner and Tregoe (1965) classify objectives as MUSTs (mandatory, measurable, with a set limit; they screen options out and carry no weight) and WANTs (weighted and scored). In Kano's model (1984), must-be qualities are the must-haves and one-dimensional qualities the wants. MoSCoW (Clegg and Barker 1994) has four classes; this spec uses two and a discard: its Must is the must-have, its Should and Could are both wants (the ranking puts them in order, so no third class is needed), and its Won't is "not needed". Earlier versions of this spec called a must-have a "must-have".
 
-The decision owner does the sorting, on the Criteria Ranker's **Sort** step: every requirement is listed once, and the owner marks each must-have, want or not needed, then ranks only the wants. Give the ranker every requirement that is still open, with scores, so a must-have can be checked option by option. Every choice stays reversible until the AA is decided. A requirement the owner adds there arrives as a draft (`NEW1`): elicit it like any other requirement, give it its number and source, and record the draft id in the Source column.
+To classify one, ask: "If an option did everything else well but fell short on this, would you still consider it?" "No" makes it a must-have. "Yes, but I'd mind" makes it a want. A requirement can be both: a floor that is a must-have ("nothing frightening for the youngest viewers") and more above the floor that is a want ("the gentler, the better"). Write the floor as the must-have and the rest as the criterion.
 
-- **Say what falling short means.** Give each requirement a plain sentence on what an option that falls short would cost the owner (`fall` in the ranker's data), so the owner knows what they would lose before choosing.
-- **The pass score.** A must-have made from a scored requirement passes at a score of **3 or more**, unless the owner sets another pass score for it on the Sort step. Record any score other than 3.
+The director does the classifying, on the tool's **Classify** step: every requirement is listed once, and the director marks each must-have, want, not sure or not needed, then ranks only the wants. The first link carries no options (`"classify": true`). Once options exist, send the page again with every requirement that is still open, and with scores, so a must-have can be checked option by option; with the same `key`, the earlier choices carry over. Every choice stays reversible until the AA is decided. A requirement the owner adds there arrives as a draft (`NEW1`): elicit it like any other requirement, give it its number and source, and record the draft id in the Source column.
+
+- **Say what falling short means.** Give each requirement a plain sentence on what an option that falls short would cost the owner (`fall` in the tool's data), so the owner knows what they would lose before choosing.
+- **The pass score.** A must-have made from a scored requirement passes at a score of **3 or more**, unless the owner sets another pass score for it on the Classify step. Record any score other than 3.
 - **Beyond the floor.** When the options that pass a must-have still differ above its pass score, that difference may count again as a want ("Beyond the floor: ..."), ranked and weighed with the other wants. The owner switches this on per must-have.
 - **Deadlines.** Flag a requirement that is a date (`deadline`). As a must-have it rules out for good any option that misses the date, which can steer a long-term choice; prefer a want, or decide the long-term choice apart from what the date needs.
-- **Not sure** is an answer: the requirement stays visible as undecided, is neither a gate nor weighed, and is listed in the record. Settle it before the AA is decided.
-- **Really two things.** If the owner marks a requirement as two things, split it before sorting (see the numbering rules for split requirements).
+- **Not sure** is an answer: the requirement stays visible as undecided, is neither a must-have nor weighed, and is listed in the record. For each one, the analyst asks one real-moment question in the conversation ("Tell me about a time this mattered, or a time it turned out not to"), rewrites the requirement if the answer shows the words were the problem, and sends a fresh link. While any requirement is not sure or still open, the page holds the Rank wants and Result steps and says which ones are left; the owner can go back and classify them, or choose **Continue provisionally**, after which the page marks the ranking and the result as provisional. Nothing is lost either way: a requirement classified later is placed with only the questions it needs. Settle every one before the AA is decided.
+- **Really two things.** If the owner marks a requirement as two things, split it before classifying (see the numbering rules for split requirements).
 - **Other questions** that are not must-have or want (for example, whether a stopgap could take a date out of the decision) go in the data as their own step, each answer saying what it does. Never mix them in with the requirements.
 - **Warnings.** When every requirement is a must-have, nothing is left to weigh; when one option or none passes every must-have, the must-haves alone make the choice. Check both with the owner before scoring.
 
 ##### The requirements table (required)
 
-Record every requirement in one table. It is the record of what was asked for, and it traces each gate and criterion back to a need:
+Record every requirement in one table. It is the record of what was asked for, and it traces each must-have and criterion back to a need:
 
-| # | Requirement | Gate or want | Why (the director's words) | How we tell | Source | Becomes |
+| # | Requirement | Must-have or want | Why (the director's words) | How we tell | Source | Becomes |
 |---|---|---|---|---|---|---|
-| *R1* | *When the youngest viewers watch, nothing frightens them* | *Gate* | *"If it scares a five-year-old, it's out"* | *Passes if a read-through with the director flags no frightening moment* | *Director, first meeting* | *Gate GENTLE* |
+| *R1* | *When the youngest viewers watch, nothing frightens them* | *Must-have* | *"If it scares a five-year-old, it's out"* | *Passes if a read-through with the director flags no frightening moment* | *Director, first meeting* | *Must-have GENTLE* |
 | *R2* | *When the scene is watched, the joke lands without explaining it* | *Want* | *"I want them to laugh, not be told why"* | *5 laughs on first watch; 3 a smile; 1 needs explaining* | *Director, first meeting* | *Criterion LAND* |
 
-- **How we tell** (the fit criterion). For a gate: the pass test, concrete enough that two people would agree on the result. For a want: the score anchors, what 1, 3 and 5 look like (see Anchor scores).
+- **How we tell** (the fit criterion). For a must-have: the pass test, concrete enough that two people would agree on the result. For a want: the score anchors, what 1, 3 and 5 look like (see Anchor scores).
 - **Source.** Who said it, and when or where.
-- **Becomes.** The gate or criterion id it turned into. Every gate and every matrix row names its requirement number, so any line of the result can be followed back through its scores to the requirement and the director's words, and every requirement can be followed forward to where it counted.
+- **Becomes.** The must-have or criterion id it turned into. Every must-have and every matrix row names its requirement number, so any line of the result can be followed back through its scores to the requirement and the director's words, and every requirement can be followed forward to where it counted.
 
 ##### Quality review (before scoring)
 
-Check each requirement: is it **necessary** (someone would miss it), **unambiguous** (one reading), **singular** (one need), **verifiable** (the How we tell column is filled in), and **consistent** (no conflict with another)? Then check the set: is it **complete** (nothing the director would add after the result), and is it **free of overlap** (see Check for overlap before the owner ranks)? Fix what fails before any option is scored.
+Check each requirement: is it **necessary** (someone would miss it), **unambiguous** (one reading), **singular** (one need), **verifiable** (the How we tell column is filled in), and **consistent** (no conflict with another)? These five are from ISO/IEC/IEEE 29148. Is it also **in the voice of whoever measures value, ending with its why**, so the director can see themselves in it? Then check the set: is it **complete** (nothing the director would add after the result), and is it **free of overlap** (see Check for overlap before the owner ranks)? Fix what fails before any option is scored.
 
 ##### Read back, then baseline
 
-Read the requirements back to the director in plain words, and get a yes before scoring. That table is the baseline. If a requirement changes afterwards, log the change (what, when, why) in the table, and re-ask any ranking answers given to the old words.
+The result the director copies back from the Classify step is the read-back: it shows each requirement in its final words with the director's choice. Do not read the list back in the conversation as well. The requirements table, filled in from that result, is the baseline. If a requirement changes afterwards, log the change (what, when, why) in the table, send a fresh link with the same `key`, and re-ask any ranking answers given to the old words (the page points out reworded requirements itself).
 
-**Signs a requirement was sorted wrong:** the director calls more than three criteria "about the same" at the top of the ranking (see Big ties under Weight Elicitation), or most options score at the floor on one criterion. Sort it again with the director and re-run the gates.
+**Signs a requirement was classified wrong:** the director calls more than three criteria "about the same" at the top of the ranking (see Big ties under Weight Elicitation), or most options score at the floor on one criterion. Classify it again with the director and re-run the must-haves.
 
-#### Viability Gates
+#### Checking the Must-Haves
 
-Gates are must-haves (see Requirements: Gates and Wants). Apply them **before** scoring. An option that fails a gate is **vetoed**: it is not scored, but it **must** be logged with the reason.
+Apply the must-haves (see Requirements: Must-Haves and Wants) **before** scoring. An option that fails a must-have is **vetoed**: it is not scored, but it **must** be logged with the reason.
 
-| Option | Gate failed | Why (explained clearly) |
+| Option | Must-have failed | Why (explained clearly) |
 |---|---|---|
 | *Vetoed option* | *e.g. Source words* | *It rewrites the author's line X* |
 
-Suggested gates (adapt per story):
+Suggested must-haves (adapt per story):
 
 1. **Source words.** Doesn't change the source author's words. Adding is welcome ("yes, and").
 2. **Audience safety.** Nothing cruel, harmful or misleading on the surface for the intended audience. Darker readings are fine underneath, for older viewers.
@@ -285,13 +313,13 @@ Suggested gates (adapt per story):
 4. **True to the facts.** For stories that show real things (science, nature, history). Every claim is true, or is a listed departure from reality, or is a shout claim whose correction is listed and shown (see Two Voices).
 5. **Works unattended.** Required when any setting of use has nobody to interact (see Settings of Use). Every beat plays, advances and reads with no input.
 
-**Zero-veto mode (alternative).** Instead of screening options out, a gate can sit in the matrix as a row with no weight, scored **0** (fails) or **1** (passes). Any 0 sets that option's total to 0:
+**Zero-veto mode (alternative).** Instead of screening options out, a must-have can sit in the matrix as a row with no weight, scored **0** (fails) or **1** (passes). Any 0 sets that option's total to 0:
 
-$$V_j = G_j \sum_{i=1}^{n} W_i S_{ij}, \qquad G_j = \prod_{g} \mathbb{1}[\text{gate } g \text{ passed}]$$
+$$V_j = G_j \sum_{i=1}^{n} W_i S_{ij}, \qquad G_j = \prod_{g} \mathbb{1}[\text{must-have } g \text{ passed}]$$
 
 The vetoed option stays visible in the matrix, which is the log. Robustness analysis runs on the options that passed. Use either mode, but record which one you used.
 
-**A gate made from a scored criterion** (for example, one the director named a must-have during the ranking) passes where the option scores 3 or more on the 1 to 5 scale, unless the director says otherwise. Record every case the director switched.
+**A must-have made from a scored criterion** (for example, one the director named a must-have during the ranking) passes where the option scores 3 or more on the 1 to 5 scale, unless the director says otherwise. Record every case the director switched.
 
 #### Option Rules
 
@@ -337,7 +365,7 @@ Organize criteria into layers:
 4. **Production Fit**: time to a proof of concept, effort to finish, assets reused.
 5. **Future**: room for later episodes and spin-offs, and homage without copying.
 
-> When selecting criteria, make sure the non-obvious obligations are rows rather than afterthoughts: continuity with other scenes, audience safety beyond the gates, and how the choice reads to someone who hasn't seen the rest.
+> When selecting criteria, make sure the non-obvious obligations are rows rather than afterthoughts: continuity with other scenes, audience safety beyond the must-haves, and how the choice reads to someone who hasn't seen the rest.
 
 ##### Starter Criteria (adapt per story)
 
@@ -358,8 +386,8 @@ Write each criterion as one plain sentence about what good looks like for the di
 
 ##### Rules
 
-1. **Normalize weights.** All weights must sum to 1.0 (or 100). Gate rows carry no weight.
-2. **Standardize scoring.** Use a uniform integer scale (1–5) across all weighted cells. Gates are 0 or 1.
+1. **Normalize weights.** All weights must sum to 1.0 (or 100). Must-have rows carry no weight.
+2. **Standardize scoring.** Use a uniform integer scale (1–5) across all weighted cells. Must-haves are 0 or 1.
 3. **Anchor scores.** Define what each score level means for each criterion. Rewrite an anchor when the director clarifies what a criterion means (for example, "yes, and" for true to source), and log the change.
 4. **Include a summary row.** The final row must show the total weighted score ($V_j$) for each option.
 5. **Negative criteria.** For criteria where lower is better (effort, risk), invert the scale so that a higher score still means "more desirable", or document the inversion explicitly.
@@ -367,7 +395,7 @@ Write each criterion as one plain sentence about what good looks like for the di
 
 ##### Weight Elicitation
 
-The director sets the weights, not the analyst. Use the [Weight Elicitation](https://alternatives.jonashw.dev/general.md) method from the general variant: the director answers "Which matters more to you?" one pair at a time (one of the two, or "about the same"), the criteria are sorted by binary insertion, and the order becomes weights by rank-order centroid (steep) or rank-sum (gentle). When more than three criteria end up "about the same", the same method asks the big-tie question ("If you could only keep one of these, which?"), and criteria the director calls must-haves there become gates. The director's ranking and the full list of answers are the weights of record. A reusable page for this is the [Criteria Ranker](https://alternatives.jonashw.dev/toolkit/criteria-ranker.html).
+The director sets the weights, not the analyst. Use the [Weight Elicitation](https://alternatives.jonashw.dev/general.md) method from the general variant: the director answers "Which matters more to you?" one pair at a time (one of the two, or "about the same"), the criteria are sorted by binary insertion, and the order becomes weights by rank-order centroid (steep) or rank-sum (gentle). When more than three criteria end up "about the same", the same method asks the big-tie question ("If you could only keep one of these, which?"), and criteria the director calls must-haves there leave the weights. The director's ranking and the full list of answers are the weights of record. A reusable page for this is the [Requirements Elicitation Tool](https://alternatives.jonashw.dev/toolkit/requirements.html).
 
 ##### Robustness
 
@@ -434,7 +462,7 @@ Every shout claim that is not literally true is listed with its correction:
 |---|---|---|
 | *An overstated claim, shouted* | *The true statement* | *The same screen, a few seconds later, in the plain voice* |
 
-The **True to the facts** gate judges the pair, not the shout line alone: a listed shout claim with its correction shown in the same setting passes. A shout claim with no listed correction fails. In settings where the viewer may leave before the correction (a looping wall, a skippable screen), the correction must appear before they can leave.
+The **True to the facts** must-have judges the pair, not the shout line alone: a listed shout claim with its correction shown in the same setting passes. A shout claim with no listed correction fails. In settings where the viewer may leave before the correction (a looping wall, a skippable screen), the correction must appear before they can leave.
 
 ### Standard Part: Visual Style and Level of Realism
 
