@@ -87,8 +87,8 @@ test('limits hold', () => {
 
 test('a parent with parts is checked too', () => {
   const parts = { title: 'p', criteria: [{ id: 'L', name: 'lore' }, { id: 'D', name: 'delight', director: true }],
-    gates: [{ id: 'SAFE', name: 'safe' }],
-    parts: [{ id: 'P1', name: 'one', alternatives: ['x', 'y'], scores: { L: [4, 3] }, gates: { SAFE: [1, 0] } }, { id: 'P2', name: 'two', twoWay: true }] };
+    mustHaves: [{ id: 'SAFE', name: 'safe' }],
+    parts: [{ id: 'P1', name: 'one', alternatives: ['x', 'y'], scores: { L: [4, 3] }, mustHaves: { SAFE: [1, 0] } }, { id: 'P2', name: 'two', twoWay: true }] };
   assert.deepEqual(check(parts).errors, []);
   assert.equal(check({ ...parts, parts: [{ ...parts.parts[0], scores: { NOPE: [1, 1] } }] }).data, null);
   assert.equal(check({ ...parts, alternatives: ['a', 'b'] }).data, null);
@@ -124,13 +124,13 @@ test('the JSON Schema accepts the sample and names the same limits', async () =>
   for (const k of Object.keys(SAMPLE)) assert.ok(k in schema.properties, k);
 });
 
-test('one decision can carry gates with a result per alternative', () => {
+test('one decision can carry mustHaves with a result per alternative', () => {
   const base = { title: 't', alternatives: ['x', 'y'], criteria: [{ id: 'A', name: 'a', scores: [1, 2] }, { id: 'B', name: 'b', scores: [3, 4] }] };
-  const ok = check({ ...base, gates: [{ id: 'LEGAL', name: 'Meets the law', pass: [1, 0] }] });
+  const ok = check({ ...base, mustHaves: [{ id: 'LEGAL', name: 'Meets the law', pass: [1, 0] }] });
   assert.deepEqual(ok.errors, []);
-  assert.deepEqual(ok.data.gates, [{ id: 'LEGAL', name: 'Meets the law', pass: [1, 0] }]);
-  assert.ok(check({ ...base, gates: [{ id: 'LEGAL', name: 'x', pass: [1] }] }).errors[0].includes('gates[0].pass'));
-  assert.ok(check({ title: 't', criteria: base.criteria.map(({ scores, ...c }) => c), gates: [{ id: 'G', name: 'g' }] }).warnings.some(w => w.includes('"gates"')));
+  assert.deepEqual(ok.data.mustHaves, [{ id: 'LEGAL', name: 'Meets the law', pass: [1, 0] }]);
+  assert.ok(check({ ...base, mustHaves: [{ id: 'LEGAL', name: 'x', pass: [1] }] }).errors[0].includes('mustHaves[0].pass'));
+  assert.ok(check({ title: 't', criteria: base.criteria.map(({ scores, ...c }) => c), mustHaves: [{ id: 'G', name: 'g' }] }).warnings.some(w => w.includes('"mustHaves"')));
 });
 
 test('a criterion may carry a small picture and the draft it came from', () => {
@@ -162,4 +162,17 @@ test('the older flag name "sort" is still read, and written back as "classify"',
   assert.deepEqual(got.errors, []);
   assert.equal(got.data.classify, true);
   assert.equal(got.data.sort, undefined);
+});
+
+test('the older field names (gates, ownGates, ownGateResults) are read as must-haves', () => {
+  const old = { title: 'T', criteria: [{ id: 'L', name: 'l' }, { id: 'M', name: 'm' }], gates: [{ id: 'SAFE', name: 'safe' }],
+    parts: [{ id: 'P1', name: 'one', alternatives: ['x', 'y'], scores: { L: [4, 3] }, gates: { SAFE: [1, 0] },
+      ownGates: [{ id: 'OWN', name: 'own' }], ownGateResults: { OWN: [1, 1] } }] };
+  const got = check(old);
+  assert.deepEqual(got.errors, []);
+  assert.deepEqual(got.warnings, []);
+  assert.deepEqual(got.data.mustHaves, [{ id: 'SAFE', name: 'safe' }]);
+  assert.deepEqual(got.data.parts[0].mustHaves, { SAFE: [1, 0] });
+  assert.deepEqual(got.data.parts[0].ownMustHaveResults, { OWN: [1, 1] });
+  assert.equal(JSON.stringify(got.data).includes('ates'), false);
 });

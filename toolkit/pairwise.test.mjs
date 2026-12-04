@@ -250,15 +250,15 @@ test('"I can\'t pick one" keeps the tie and is not asked again', () => {
   assert.equal(keepQuestion(CASE, keeps, { repeat: true }), null);
 });
 
-test('must-haves leave the ranking as gates, and the rest stay tied', () => {
-  const keeps = [{ from: SEVEN, gates: ['TAP', 'PRIV', 'CLAUDE'] }];
-  const { groups, gated } = withKeeps(CASE, keeps);
-  assert.deepEqual(gated, ['TAP', 'PRIV', 'CLAUDE']);
+test('must-haves leave the ranking as mustHaves, and the rest stay tied', () => {
+  const keeps = [{ from: SEVEN, mustHaves: ['TAP', 'PRIV', 'CLAUDE'] }];
+  const { groups, mustIds } = withKeeps(CASE, keeps);
+  assert.deepEqual(mustIds, ['TAP', 'PRIV', 'CLAUDE']);
   assert.deepEqual(groups[0], ['MEDIA', 'NOTE', 'FALL', 'META']);
   // Four are still tied, so with repeat on the rest is asked again.
   assert.deepEqual(keepQuestion(CASE, keeps), { from: ['MEDIA', 'NOTE', 'FALL', 'META'] });
-  // Turning a whole group into gates removes it.
-  assert.deepEqual(withKeeps([['a', 'b', 'c', 'd'], ['e']], [{ from: ['a', 'b', 'c', 'd'], gates: ['a', 'b', 'c', 'd'] }]).groups, [['e']]);
+  // Turning a whole group into mustHaves removes it.
+  assert.deepEqual(withKeeps([['a', 'b', 'c', 'd'], ['e']], [{ from: ['a', 'b', 'c', 'd'], mustHaves: ['a', 'b', 'c', 'd'] }]).groups, [['e']]);
 });
 
 test('a keep answer for a group that no longer exists is left out', () => {
@@ -267,10 +267,10 @@ test('a keep answer for a group that no longer exists is left out', () => {
 });
 
 test('keep answers read back from their copied text', () => {
-  const keeps = [{ from: SEVEN, keep: 'NOTE' }, { from: SEVEN.filter(x => x !== 'NOTE'), gates: ['TAP', 'PRIV'] },
+  const keeps = [{ from: SEVEN, keep: 'NOTE' }, { from: SEVEN.filter(x => x !== 'NOTE'), mustHaves: ['TAP', 'PRIV'] },
     { from: ['MEDIA', 'CLAUDE', 'FALL', 'META'], keep: '=' }];
   const text = keeps.map(keepText).join('; ');
-  assert.equal(text, 'NOTE over MEDIA+CLAUDE+TAP+PRIV+FALL+META; gates TAP+PRIV of MEDIA+CLAUDE+TAP+PRIV+FALL+META; none of MEDIA+CLAUDE+FALL+META');
+  assert.equal(text, 'NOTE over MEDIA+CLAUDE+TAP+PRIV+FALL+META; musts TAP+PRIV of MEDIA+CLAUDE+TAP+PRIV+FALL+META; none of MEDIA+CLAUDE+FALL+META');
   const back = parseKeeps(text);
   assert.deepEqual(withKeeps(CASE, back).groups, withKeeps(CASE, keeps).groups);
   assert.equal(parseKeeps('NOTE beats MEDIA'), null);
@@ -297,4 +297,10 @@ test('a tie chained by check answers names the earlier answers it overrides', ()
 test('answers across separate groups are not overridden', () => {
   assert.deepEqual(overridden([{ a: 'a', b: 'b', result: '>' }], [], [['a'], ['b']]), []);
   assert.deepEqual(overridden([{ a: 'a', b: 'b', result: '>' }], [{ a: 'a', b: 'b', preferred: '=' }], [['a', 'b']]), []);
+});
+
+test('a record written before 2026-12-04 says "gates" for must-haves, and still reads', async () => {
+  const { parseKeeps } = await import('./pairwise.js');
+  assert.deepEqual(parseKeeps('gates TAP+PRIV of TAP+PRIV+A+B'), [{ from: ['TAP', 'PRIV', 'A', 'B'], mustHaves: ['TAP', 'PRIV'] }]);
+  assert.deepEqual(parseKeeps('musts TAP+PRIV of TAP+PRIV+A+B'), [{ from: ['TAP', 'PRIV', 'A', 'B'], mustHaves: ['TAP', 'PRIV'] }]);
 });

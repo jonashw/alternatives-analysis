@@ -207,8 +207,8 @@ export const overridden = (answers, checks, groups) => {
 // After the questions and checks, a tie group with more than `limit` members (three by default) gets one more
 // question that names the whole group. A keep answer is { from: [the group], keep: id }: that item moves just above
 // the rest, which stay tied. { from, keep: '=' } means "I can't pick one": the group stays a tie and is not asked
-// again. { from, gates: [ids] } means those members are must-haves, not trade-offs: they leave the ranking (the
-// caller turns them into pass or fail gates) and the rest stay tied. With repeat on, the rest is asked again while
+// again. { from, mustHaves: [ids] } means those members are must-haves, not trade-offs: they leave the ranking (the
+// caller checks them as pass or fail) and the rest stay tied. With repeat on, the rest is asked again while
 // it still has more than `limit` members; with repeat off, each group is asked once.
 
 const sameSet = (x, y) => x.length === y.length && x.every(id => y.includes(id));
@@ -227,19 +227,19 @@ export const groupsOf = (order, ties) => {
 export const tiesOf = groups => groups.flatMap(g => g.slice(1).map((id, k) => [g[k], id]));
 
 /**
- * Apply keep answers to tie groups, in order. Returns { groups, gated, used }: the new groups best first, the ids
- * turned into gates, and the answers that applied (an answer whose group no longer exists is left out).
+ * Apply keep answers to tie groups, in order. Returns { groups, mustIds, used }: the new groups best first, the ids
+ * made must-haves, and the answers that applied (an answer whose group no longer exists is left out).
  */
 export const withKeeps = (groups, keeps) => {
   let gs = groups.map(g => ({ ids: g.slice(), asked: false, settled: false }));
-  const gated = [], used = [];
+  const mustIds = [], used = [];
   for (const k of keeps) {
     const i = gs.findIndex(g => sameSet(g.ids, k.from));
     if (i < 0) continue;
-    if (k.gates) {
-      const out = k.gates.filter(id => gs[i].ids.includes(id));
+    if (k.mustHaves) {
+      const out = k.mustHaves.filter(id => gs[i].ids.includes(id));
       if (!out.length) continue;
-      gated.push(...out);
+      mustIds.push(...out);
       const rest = gs[i].ids.filter(id => !out.includes(id));
       gs.splice(i, 1, ...(rest.length ? [{ ids: rest, asked: true, settled: false }] : []));
     } else if (k.keep === '=') { gs[i] = { ...gs[i], asked: true, settled: true }; }
@@ -248,7 +248,7 @@ export const withKeeps = (groups, keeps) => {
     } else continue;
     used.push(k);
   }
-  return { groups: gs.map(g => g.ids), gated, used, state: gs };
+  return { groups: gs.map(g => g.ids), mustIds, used, state: gs };
 };
 
 /** The next keep question, { from: [the group, in order] }, or null. Groups are asked best first. */
@@ -261,8 +261,8 @@ export const keepQuestion = (groups, keeps, { limit = 3, repeat = true } = {}) =
 /** The groups with more than `limit` members. */
 export const bigTies = (groups, limit = 3) => groups.filter(g => g.length > limit);
 
-/** A keep answer as text: "MEDIA over CLAUDE+NOTE+TAP", "none of A+B+C+D", "gates TAP+PRIV of TAP+PRIV+A+B". */
-export const keepText = k => k.gates ? 'gates ' + k.gates.join('+') + ' of ' + k.from.join('+')
+/** A keep answer as text: "MEDIA over CLAUDE+NOTE+TAP", "none of A+B+C+D", "musts TAP+PRIV of TAP+PRIV+A+B". */
+export const keepText = k => k.mustHaves ? 'musts ' + k.mustHaves.join('+') + ' of ' + k.from.join('+')
   : k.keep === '=' ? 'none of ' + k.from.join('+')
   : k.keep + ' over ' + k.from.filter(id => id !== k.keep).join('+');
 
@@ -271,7 +271,8 @@ export const parseKeeps = text => {
   const parts = text.split(';').map(x => x.trim()).filter(Boolean);
   const ids = s => s.split('+').map(x => x.trim()).filter(Boolean);
   const out = parts.map(x => {
-    let m = /^gates\s+(\S+)\s+of\s+(\S+)$/.exec(x); if (m) return { from: ids(m[2]), gates: ids(m[1]) };
+    let m = /^(?:musts|gates)\s+(\S+)\s+of\s+(\S+)$/.exec(x);   // "gates" is the word records used before 2026-12-04
+    if (m) return { from: ids(m[2]), mustHaves: ids(m[1]) };
     m = /^none of\s+(\S+)$/.exec(x); if (m) return { from: ids(m[1]), keep: '=' };
     m = /^(\S+)\s+over\s+(\S+)$/.exec(x); if (m) return { from: [m[1], ...ids(m[2])], keep: m[1] };
     return null;

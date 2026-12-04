@@ -4,7 +4,7 @@
 // Pure: no DOM, no storage. The page shows every string from a set as text, never as HTML.
 // The format is documented in toolkit/README.md ("Try it with your own criteria") and requirements.schema.json.
 
-export const LIMITS = { criteria: 40, alternatives: 12, parts: 12, gates: 12, text: 300, questions: 6, image: 20000, json: 40000, link: 2000 };
+export const LIMITS = { criteria: 40, alternatives: 12, parts: 12, mustHaves: 12, text: 300, questions: 6, image: 20000, json: 40000, link: 2000 };
 const IMAGE = /^(https:\/\/\S+|data:image\/(png|jpeg|gif|webp|svg\+xml);base64,[A-Za-z0-9+\/=]+)$/;
 const DRAFT = /^NEW[0-9]{1,3}$/;
 
@@ -60,19 +60,36 @@ export const fromFragment = hash => {
   return text === null ? null : read(text);
 };
 
+/**
+ * Field names used before 2026-12-04, when a must-have was called a gate. A set or DATA block written with them is read
+ * as if it used today's names: gates -> mustHaves, ownGates -> ownMustHaves, ownGateResults -> ownMustHaveResults.
+ * Returns a shallow copy; today's name wins where both are present.
+ */
+const OLD_NAMES = { gates: 'mustHaves', ownGates: 'ownMustHaves', ownGateResults: 'ownMustHaveResults' };
+const renamed = o => { const out = { ...o };
+  Object.entries(OLD_NAMES).forEach(([old, now]) => { if (old in out) { if (!(now in out)) out[now] = out[old]; delete out[old]; } });
+  return out; };
+export const modern = json => {
+  if (!json || typeof json !== 'object' || Array.isArray(json)) return json;
+  const out = renamed(json);
+  if (Array.isArray(out.parts)) out.parts = out.parts.map(p => p && typeof p === 'object' && !Array.isArray(p) ? renamed(p) : p);
+  return out;
+};
+
 const fail = msg => ({ data: null, errors: [msg], warnings: [] });
 
 /** Check a parsed set and copy out what the page uses. */
 export const check = json => {
   const errors = [], warnings = [], err = m => errors.push(m);
   if (!json || typeof json !== 'object' || Array.isArray(json)) return fail('The set must be one JSON object, starting with {.');
+  json = modern(json);
   const text = (v, where, need) => {
     if (v === undefined || v === null) { if (need) err(where + ' is missing.'); return undefined; }
     if (typeof v !== 'string' || !v.trim()) { err(where + ' must be text.'); return undefined; }
     if (v.length > LIMITS.text) err(where + ' is ' + v.length + ' characters; the limit is ' + LIMITS.text + '.');
     return v.trim();
   };
-  const known = ['title', 'key', 'question', 'more', 'noun', 'classify', 'sort', 'questions', 'criteria', 'alternatives', 'draftWeights', 'gates', 'parts'];
+  const known = ['title', 'key', 'question', 'more', 'noun', 'classify', 'sort', 'questions', 'criteria', 'alternatives', 'draftWeights', 'mustHaves', 'parts'];
   Object.keys(json).filter(k => !known.includes(k)).forEach(k => warnings.push('Left out "' + k + '": the page doesn\'t use it from a pasted set.'));
 
   const out = {};
@@ -125,9 +142,9 @@ export const check = json => {
     if (v.length > LIMITS.alternatives) err(where + ' has ' + v.length + ' options; the limit is ' + LIMITS.alternatives + '.');
     return v.map((a, j) => text(a, where + '[' + j + ']', true) || '');
   };
-  const gateList = (v, where) => {
+  const mustHaveList = (v, where) => {
     if (!Array.isArray(v)) { err(where + ' must be a list of { id, name }.'); return []; }
-    if (v.length > LIMITS.gates) err(where + ' has ' + v.length + ' must-haves; the limit is ' + LIMITS.gates + '.');
+    if (v.length > LIMITS.mustHaves) err(where + ' has ' + v.length + ' must-haves; the limit is ' + LIMITS.mustHaves + '.');
     return v.map((g, i) => { if (!g || !okId(g.id)) err(where + '[' + i + '].id must be a short code like the criteria ids.');
       return { id: g && g.id, name: text(g && g.name, where + '[' + i + '].name', true) }; });
   };
@@ -147,13 +164,13 @@ export const check = json => {
       if (c.director) { delete c.scores; return; }
       c.scores = scoreList(c.scores, out.alternatives.length, 'criteria[' + i + '].scores (' + c.id + ')');
     });
-    // One decision: each gate carries its own results, one 1 (pass) or 0 (fail) per alternative.
-    if (json.gates !== undefined) out.gates = gateList(json.gates, 'gates').map((g, i) =>
-      ({ ...g, pass: passList(json.gates[i] && json.gates[i].pass, out.alternatives.length, 'gates[' + i + '].pass (' + g.id + ')') }));
+    // One decision: each must-have carries its own results, one 1 (pass) or 0 (fail) per alternative.
+    if (json.mustHaves !== undefined) out.mustHaves = mustHaveList(json.mustHaves, 'mustHaves').map((g, i) =>
+      ({ ...g, pass: passList(json.mustHaves[i] && json.mustHaves[i].pass, out.alternatives.length, 'mustHaves[' + i + '].pass (' + g.id + ')') }));
   } else if (json.parts !== undefined) {
     out.criteria.forEach(c => delete c.scores);
-    if (json.gates !== undefined) out.gates = gateList(json.gates, 'gates');
-    const gateIds = (out.gates || []).map(g => g.id);
+    if (json.mustHaves !== undefined) out.mustHaves = mustHaveList(json.mustHaves, 'mustHaves');
+    const mustHaveIds = (out.mustHaves || []).map(g => g.id);
     if (!Array.isArray(json.parts) || !json.parts.length) err('parts must be a list of at least 1.');
     else {
       if (json.parts.length > LIMITS.parts) err('There are ' + json.parts.length + ' parts; the limit is ' + LIMITS.parts + '.');
@@ -173,14 +190,14 @@ export const check = json => {
           if (!ids.has(id)) err(where + '.scores names ' + JSON.stringify(id) + ', which is not a criterion id.');
           else o.scores[id] = scoreList(v, n, where + '.scores.' + id);
         });
-        o.gates = {};
-        Object.entries(p.gates && typeof p.gates === 'object' ? p.gates : {}).forEach(([id, v]) => {
-          if (!gateIds.includes(id)) err(where + '.gates names ' + JSON.stringify(id) + ', which is not a must-have id (gates).');
-          else o.gates[id] = passList(v, n, where + '.gates.' + id);
+        o.mustHaves = {};
+        Object.entries(p.mustHaves && typeof p.mustHaves === 'object' ? p.mustHaves : {}).forEach(([id, v]) => {
+          if (!mustHaveIds.includes(id)) err(where + '.mustHaves names ' + JSON.stringify(id) + ', which is not a must-have id.');
+          else o.mustHaves[id] = passList(v, n, where + '.mustHaves.' + id);
         });
-        if (p.ownGates !== undefined) {
-          o.ownGates = gateList(p.ownGates, where + '.ownGates'); o.ownGateResults = {};
-          o.ownGates.forEach(g => { o.ownGateResults[g.id] = passList((p.ownGateResults || {})[g.id], n, where + '.ownGateResults.' + g.id); });
+        if (p.ownMustHaves !== undefined) {
+          o.ownMustHaves = mustHaveList(p.ownMustHaves, where + '.ownMustHaves'); o.ownMustHaveResults = {};
+          o.ownMustHaves.forEach(g => { o.ownMustHaveResults[g.id] = passList((p.ownMustHaveResults || {})[g.id], n, where + '.ownMustHaveResults.' + g.id); });
         }
         return o;
       });
@@ -189,7 +206,7 @@ export const check = json => {
     if (out.criteria.some(c => c.scores !== undefined)) warnings.push('Left out the scores: with no alternatives, the page ranks the criteria as a plain list.');
     out.criteria.forEach(c => delete c.scores);
   }
-  if (json.gates !== undefined && json.parts === undefined && json.alternatives === undefined) warnings.push('Left out "gates": they only apply when there are options to pass or fail.');
+  if (json.mustHaves !== undefined && json.parts === undefined && json.alternatives === undefined) warnings.push('Left out "mustHaves": they only apply when there are options to pass or fail.');
 
   if (json.draftWeights !== undefined && (out.alternatives || out.parts)) {
     const dw = json.draftWeights;
