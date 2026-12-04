@@ -270,7 +270,7 @@ test('keep answers read back from their copied text', () => {
   const keeps = [{ from: SEVEN, keep: 'NOTE' }, { from: SEVEN.filter(x => x !== 'NOTE'), mustHaves: ['TAP', 'PRIV'] },
     { from: ['MEDIA', 'CLAUDE', 'FALL', 'META'], keep: '=' }];
   const text = keeps.map(keepText).join('; ');
-  assert.equal(text, 'NOTE over MEDIA+CLAUDE+TAP+PRIV+FALL+META; must-haves TAP+PRIV of MEDIA+CLAUDE+TAP+PRIV+FALL+META; none of MEDIA+CLAUDE+FALL+META');
+  assert.equal(text, 'NOTE over MEDIA+CLAUDE+TAP+PRIV+FALL+META; mustHaves TAP+PRIV of MEDIA+CLAUDE+TAP+PRIV+FALL+META; none of MEDIA+CLAUDE+FALL+META');
   const back = parseKeeps(text);
   assert.deepEqual(withKeeps(CASE, back).groups, withKeeps(CASE, keeps).groups);
   assert.equal(parseKeeps('NOTE beats MEDIA'), null);
@@ -302,5 +302,5 @@ test('answers across separate groups are not overridden', () => {
 test('a record written before 2026-12-04 says "gates" for must-haves, and still reads', async () => {
   const { parseKeeps } = await import('./pairwise.js');
   assert.deepEqual(parseKeeps('gates TAP+PRIV of TAP+PRIV+A+B'), [{ from: ['TAP', 'PRIV', 'A', 'B'], mustHaves: ['TAP', 'PRIV'] }]);
-  assert.deepEqual(parseKeeps('must-haves TAP+PRIV of TAP+PRIV+A+B'), [{ from: ['TAP', 'PRIV', 'A', 'B'], mustHaves: ['TAP', 'PRIV'] }]);
+  assert.deepEqual(parseKeeps('mustHaves TAP+PRIV of TAP+PRIV+A+B'), [{ from: ['TAP', 'PRIV', 'A', 'B'], mustHaves: ['TAP', 'PRIV'] }]);
 });
