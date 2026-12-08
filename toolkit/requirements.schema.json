@@ -14,9 +14,16 @@
     "classify": { "const": true, "description": "For a list without alternatives: open with the Classify step (must-have, want, not sure, not needed) before any options exist. This is how a decision owner first meets draft requirements." },
     "sort": { "const": true, "description": "Older name for classify. Still read; write classify." },
     "questions": {
-      "type": "array", "maxItems": 6, "description": "Optional. Other yes-or-no questions, asked in their own step on the Classify step, each answer saying what it does.",
-      "items": { "type": "object", "required": ["id", "text", "a", "aMeans", "b", "bMeans"], "additionalProperties": false,
-        "properties": { "id": { "$ref": "#/$defs/id" }, "text": { "$ref": "#/$defs/text" }, "a": { "$ref": "#/$defs/text" }, "aMeans": { "$ref": "#/$defs/text" }, "b": { "$ref": "#/$defs/text" }, "bMeans": { "$ref": "#/$defs/text" } } }
+      "type": "array", "maxItems": 6, "description": "Optional. Other questions, asked in their own step on the Classify step, each answer saying what it does. Every question also offers None of these and It's complicated (with a note) unless switched off. The older two-answer form (a, aMeans, b, bMeans) is still read.",
+      "items": { "type": "object", "required": ["id", "text"],
+        "properties": { "id": { "$ref": "#/$defs/id" }, "text": { "$ref": "#/$defs/text" },
+          "options": { "type": "array", "minItems": 2, "maxItems": 6, "description": "The answers. In the copied record an answer is named by its label and followed by its means.",
+            "items": { "type": "object", "required": ["id", "label", "means"], "additionalProperties": false,
+              "properties": { "id": { "$ref": "#/$defs/id" }, "label": { "$ref": "#/$defs/text" }, "means": { "$ref": "#/$defs/text", "description": "What picking this answer does, in plain words." } } } },
+          "multi": { "const": true, "description": "The owner may pick several answers at once; every picked answer's means applies." },
+          "noNone": { "const": true, "description": "Leave out None of these, where one of the answers must hold." },
+          "noComplicated": { "const": true, "description": "Leave out It's complicated." },
+          "a": { "$ref": "#/$defs/text" }, "aMeans": { "$ref": "#/$defs/text" }, "b": { "$ref": "#/$defs/text" }, "bMeans": { "$ref": "#/$defs/text" } } }
     },
     "criteria": {
       "type": "array", "minItems": 2, "maxItems": 40,

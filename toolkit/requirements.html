@@ -129,6 +129,14 @@ button.was{border:2px dashed var(--ask)}
 .opts .bar i{display:block;height:100%;background:var(--accent)}
 .opts tr.win .bar i{background:var(--win)}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+/* Other questions: more than two answers stack; several-at-once answers are switches; the two fixed answers sit apart. */
+.srow .seg.stack{flex-direction:column;max-width:420px}
+.srow .seg.stack span{border-left:0;border-top:1px solid var(--line);justify-content:flex-start;padding:8px 12px;text-align:left}
+.srow .seg.stack label:first-child span{border-top:0}
+.qrow .qmulti,.qrow .qelse,.qrow .qsays{grid-column:1 / -1;display:flex;flex-direction:column;gap:6px;margin:0}
+.qrow .qmulti .sw{min-height:36px}
+.qrow .qelse .seg{max-width:420px}
+.qmeans{margin:4px 0 0;padding-left:1.2em}
 .seg label{position:relative;display:block}
 .seg input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
 .seg span{display:flex;align-items:center;justify-content:center;min-width:34px;min-height:36px;font-variant-numeric:tabular-nums;border-left:1px solid var(--line);color:var(--muted)}
@@ -160,6 +168,9 @@ body[data-view="rank"] #scores-panel{display:none!important}
 body[data-hold] #hold-panel{display:block}
 body[data-hold] #ask-panel,body[data-hold] .cols,body[data-hold] #scores-panel,body[data-hold] #sort-panel{display:none!important}
 body[data-view="result"] .cols{grid-template-columns:minmax(0,1fr)}
+/* On Result, the one main action is copying the result: its panel comes first, and the share link (a lesser action) moves below. */
+body[data-view="result"] #copy-panel{order:-1}
+body[data-view="result"] #own-panel{order:5}
 @media (max-width:859px){body[data-view="rank"] #side-col{display:none!important}}
 /* Sorting rows: the row stays where it is when a choice changes, so the list never jumps under a finger. */
 ul.sort{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
@@ -218,7 +229,7 @@ dialog .seg label{flex:1 1 0}
     <h2 id="h-hold">Some requirements are not classified yet</h2>
     <p id="hold-text"></p>
     <ul id="hold-list" style="margin:0 0 12px;padding-left:1.2em"></ul>
-    <p class="small">The ranking and the result can change once these are classified. You can go back and classify them now, or continue and treat what you see as provisional.</p>
+    <p class="small">The ranking and the result can change once these are settled. You can go back and settle them now, or continue and treat what you see as provisional.</p>
     <div class="row"><button id="hold-back" class="primary" type="button">Back to Classify</button><button id="hold-go" type="button">Continue provisionally</button></div>
   </section>
 
@@ -239,7 +250,7 @@ dialog .seg label{flex:1 1 0}
   <section class="panel" id="own-panel" aria-labelledby="h-own" hidden>
     <p class="own-banner" id="own-banner" hidden></p>
     <div id="own-share" class="row" hidden>
-      <button id="own-copy" class="primary" type="button">Copy share link</button>
+      <button id="own-copy" type="button">Copy share link</button>
       <a id="own-exit" href="requirements.html">Back to the example</a>
       <span class="small" id="own-copied" role="status"></span>
     </div>
@@ -340,9 +351,9 @@ dialog .seg label{flex:1 1 0}
         <p class="small">Next, in the parent: check that the winners work together, reopen the part with the smaller margin if two clash, then run one But / Therefore pass over the assembled piece.</p>
       </section>
 
-      <section class="panel" aria-labelledby="h-copy">
+      <section class="panel" aria-labelledby="h-copy" id="copy-panel">
         <h2 id="h-copy">Send it back</h2>
-        <div class="row"><button class="primary" id="copy" type="button">Copy ranking</button><span class="small" id="copied" role="status"></span></div>
+        <div class="row"><button class="primary" id="copy" type="button">Copy the result</button><span class="small" id="copied" role="status"></span></div>
         <textarea id="out" readonly aria-label="Ranking as text"></textarea>
       </section>
     </div>
@@ -680,7 +691,7 @@ const Custom = (() => {
 // Pure: no DOM, no storage. The page shows every string from a set as text, never as HTML.
 // The format is documented in toolkit/README.md ("Try it with your own criteria") and requirements.schema.json.
 
-const LIMITS = { criteria: 40, alternatives: 12, parts: 12, mustHaves: 12, text: 300, questions: 6, image: 20000, json: 40000, link: 2000 };
+const LIMITS = { criteria: 40, alternatives: 12, parts: 12, mustHaves: 12, text: 300, questions: 6, options: 6, image: 20000, json: 40000, link: 2000 };
 const IMAGE = /^(https:\/\/\S+|data:image\/(png|jpeg|gif|webp|svg\+xml);base64,[A-Za-z0-9+\/=]+)$/;
 const DRAFT = /^NEW[0-9]{1,3}$/;
 
@@ -750,6 +761,51 @@ const modern = json => {
   const out = renamed(json);
   if (Array.isArray(out.parts)) out.parts = out.parts.map(p => p && typeof p === 'object' && !Array.isArray(p) ? renamed(p) : p);
   return out;
+};
+
+// ---- Other questions: any number of answers, several at once, and two answers that are always there ----
+// An answer is saved as text: one option id ("PAGE"), several joined with "+" ("PAGE+PIC", multi only), NONE or COMPLICATED.
+// Option ids never hold "~", so the two fixed answers can't clash with one.
+const NONE = '~none';
+const COMPLICATED = '~complicated';
+
+/** A question in today's form. The two-answer form { a, aMeans, b, bMeans } becomes options with ids "a" and "b", so saved answers still fit. */
+const questionOf = q => {
+  if (!q || typeof q !== 'object' || Array.isArray(q) || q.options !== undefined) return q;
+  const { a, aMeans, b, bMeans, ...rest } = q;
+  return { ...rest, options: [{ id: 'a', label: a, means: aMeans }, { id: 'b', label: b, means: bMeans }] };
+};
+
+/** The option ids picked in a saved answer, in the question's own order ([] for none of these, it's complicated, or no answer). */
+const pickedIn = (q, value) => {
+  if (typeof value !== 'string' || !value || value.startsWith('~')) return [];
+  const ids = value.split('+');
+  return q.options.filter(o => ids.includes(o.id)).map(o => o.id);
+};
+
+/** Switch one option on or off in a multi question's saved answer. Returns the new answer, or null when nothing is picked. */
+const toggled = (q, value, id, on) => {
+  const now = pickedIn(q, value).filter(x => x !== id).concat(on ? [id] : []);
+  return q.options.filter(o => now.includes(o.id)).map(o => o.id).join('+') || null;
+};
+
+/** True while an answer leaves the question open: "It's complicated" waits on a follow-up, as Not sure does on a requirement. */
+const isOpenAnswer = value => value === COMPLICATED;
+
+/**
+ * A saved answer as one line of the copied record, saying how it reads:
+ *   STOP Yes (the date leaves the decision)
+ *   SHOW A page + A picture (I get a link; I see it in the thread). Both apply: check they don't conflict.
+ *   SHOW none of: A page, A picture. The offered answers don't fit: ask what would, then send the question again.
+ *   SHOW it's complicated: "depends on the day". Still open: follow up in the conversation.
+ */
+const questionAnswerText = (q, value, note) => {
+  const labels = q.options.map(o => o.label).join(', ');
+  if (value === NONE) return q.id + ' none of: ' + labels + ". The offered answers don't fit: ask what would, then send the question again.";
+  if (value === COMPLICATED) return q.id + " it's complicated" + (note ? ': \u201c' + note + '\u201d' : ' (no note)') + '. Still open: follow up in the conversation.';
+  const got = q.options.filter(o => pickedIn(q, value).includes(o.id));
+  if (!got.length) return '';
+  return q.id + ' ' + got.map(o => o.label).join(' + ') + ' (' + got.map(o => o.means).join('; ') + ')' + (got.length > 1 ? ". All of these apply: check they don't conflict." : '');
 };
 
 const fail = msg => ({ data: null, errors: [msg], warnings: [] });
@@ -825,13 +881,22 @@ const check = json => {
       return { id: g && g.id, name: text(g && g.name, where + '[' + i + '].name', true) }; });
   };
 
-  // Other yes-or-no questions for the Classify step, each answer saying what it does: { id, text, a, aMeans, b, bMeans }.
+  // Other questions for the Classify step, each answer saying what it does: { id, text, options: [{ id, label, means }], multi }.
+  // The older two-answer form { a, aMeans, b, bMeans } is still read (see questionOf).
   if (json.questions !== undefined) {
     if (!Array.isArray(json.questions) || json.questions.length > LIMITS.questions) err('questions must be a list of at most ' + LIMITS.questions + '.');
-    else out.questions = json.questions.map((q, i) => { const w = 'questions[' + i + ']';
+    else out.questions = json.questions.map((q0, i) => { const w = 'questions[' + i + ']', q = questionOf(q0);
       if (!q || !okId(q.id)) err(w + '.id must be a short code like the criteria ids.');
-      return { id: q && q.id, text: text(q && q.text, w + '.text', true), a: text(q && q.a, w + '.a', true), aMeans: text(q && q.aMeans, w + '.aMeans', true),
-        b: text(q && q.b, w + '.b', true), bMeans: text(q && q.bMeans, w + '.bMeans', true) }; });
+      const o = { id: q && q.id, text: text(q && q.text, w + '.text', true) };
+      const opts = q && q.options;
+      if (!Array.isArray(opts) || opts.length < 2 || opts.length > LIMITS.options) { err(w + '.options must be a list of 2 to ' + LIMITS.options + ' answers, each { id, label, means }.'); o.options = []; }
+      else { const seen = new Set();
+        o.options = opts.map((p, j) => { const pw = w + '.options[' + j + ']';
+          if (!p || !okId(p.id) || seen.has(p.id)) err(pw + '.id must be a short code, used once in the question.');
+          if (p) seen.add(p.id);
+          return { id: p && p.id, label: text(p && p.label, pw + '.label', true), means: text(p && p.means, pw + '.means', true) }; }); }
+      for (const k of ['multi', 'noNone', 'noComplicated']) if (q && q[k] !== undefined) { if (q[k] === true) o[k] = true; else err(w + '.' + k + ' must be true, or left out.'); }
+      return o; });
   }
   if (json.alternatives !== undefined && json.parts !== undefined) err('Use alternatives (one decision) or parts (a parent with parts), not both.');
   if (json.alternatives !== undefined) {
@@ -922,7 +987,7 @@ const SAMPLE = {
   ],
   draftWeights: { COST: 30, FOCUS: 30, TRAVEL: 20, FUN: 20 }
 };
-return { LIMITS, toBase64url, fromBase64url, toLink, fragmentText, read, fromFragment, modern, check, storageKey, oldStorageKey, SAMPLE };
+return { LIMITS, toBase64url, fromBase64url, toLink, fragmentText, read, fromFragment, modern, NONE, COMPLICATED, questionOf, pickedIn, toggled, isOpenAnswer, questionAnswerText, check, storageKey, oldStorageKey, SAMPLE };
 })();
 // END custom.js
 </script>
@@ -1002,10 +1067,10 @@ try { const moved = localStorage.getItem(KEY + "-gates");
   if (moved !== null) { if (localStorage.getItem(KEY + "-mustHaves") === null) localStorage.setItem(KEY + "-mustHaves", moved); localStorage.removeItem(KEY + "-gates"); }
   ["", "-record", "-live", "-sort"].forEach(sfx => { const v = localStorage.getItem(KEY + sfx);
     if (v && /"gate[sd]?"/.test(v)) localStorage.setItem(KEY + sfx, v.split('"gates":').join('"mustHaves":').split('"gated":').join('"mustIds":').split('"t":"gate"').join('"t":"mustHave"')); }); } catch (e) {}
-let SORTED = { kinds: {}, hist: [], drafts: [], view: "", last: "", floors: {}, above: {}, split: {}, mustHaves: {}, qs: {} };
+let SORTED = { kinds: {}, hist: [], drafts: [], view: "", last: "", floors: {}, above: {}, split: {}, mustHaves: {}, qs: {}, qnotes: {} };
 try { const x = JSON.parse(localStorage.getItem(KEY + "-sort") || "null"); if (x && typeof x === "object") SORTED = { ...SORTED, ...x,
   kinds: x.kinds && typeof x.kinds === "object" ? x.kinds : {}, hist: Array.isArray(x.hist) ? x.hist : [], drafts: Array.isArray(x.drafts) ? x.drafts : [] };
-  ["floors", "above", "split", "mustHaves", "qs"].forEach(k => { if (!SORTED[k] || typeof SORTED[k] !== "object" || Array.isArray(SORTED[k])) SORTED[k] = {}; }); } catch (e) {}
+  ["floors", "above", "split", "mustHaves", "qs", "qnotes"].forEach(k => { if (!SORTED[k] || typeof SORTED[k] !== "object" || Array.isArray(SORTED[k])) SORTED[k] = {}; }); } catch (e) {}
 // A draft the analysis has since taken in (a criterion with fromDraft: "NEW1") hands its sorting and answers to the new id, once.
 D0.criteria.filter(c => c.fromDraft && SORTED.drafts.some(d => d.id === c.fromDraft)).forEach(c => {
   const from = JSON.stringify(c.fromDraft), to = JSON.stringify(c.id);
@@ -1356,10 +1421,15 @@ function sortedText() {
     (mustIds.some(id => SORTED.above[id]) ? "\nAlso weighed beyond the floor: " + mustIds.filter(id => SORTED.above[id]).join(", ") : "") +
     (MUST_HAVES.some(g => !mustHaveOn(g)) ? "\nFixed must-haves called not needed: " + MUST_HAVES.filter(g => !mustHaveOn(g)).map(g => g.id + " " + g.name).join("; ") : "") +
     (startOrder.some(id => SORTED.split[id]) ? "\nReally two things, to split: " + startOrder.filter(id => SORTED.split[id]).join(", ") : "") +
-    (QUESTIONS.some(q => SORTED.qs[q.id]) ? "\nOther questions: " + QUESTIONS.filter(q => SORTED.qs[q.id]).map(q => { const a = SORTED.qs[q.id] === "a";
-      return q.id + " " + (a ? q.a : q.b) + " (" + (a ? q.aMeans : q.bMeans) + ")"; }).join("; ") : "");
+    (QUESTIONS.some(q => SORTED.qs[q.id]) ? "\nOther questions:\n" + QUESTIONS.filter(q => SORTED.qs[q.id]).map(q =>
+      "- " + Custom.questionAnswerText(q, SORTED.qs[q.id], SORTED.qnotes[q.id])).join("\n") : "");
 }
-const QUESTIONS = Array.isArray(D.questions) ? D.questions : [];
+// Other questions, in today's form (the two-answer a/b form is read as two options). An answer that names an option the
+// question no longer has is dropped.
+const QUESTIONS = (Array.isArray(D.questions) ? D.questions : []).map(Custom.questionOf).filter(q => q && Array.isArray(q.options));
+QUESTIONS.forEach(q => { const v = SORTED.qs[q.id]; if (v && !String(v).startsWith("~") && !Custom.pickedIn(q, v).length) delete SORTED.qs[q.id]; });
+// "It's complicated" leaves a question open, so it holds Rank wants and Result the way a Not sure requirement does.
+function openQuestions() { return QUESTIONS.filter(q => Custom.isOpenAnswer(SORTED.qs[q.id])); }
 function kindWord(k) { return { must: "must-have", want: "want", unsure: "not sure", drop: "not needed", open: "still open" }[k]; }
 // A small picture for a requirement, when the analysis gave one. Shown as an image only, never as HTML.
 function thumb(c) { return c.image ? '<img class="thumb" alt="" src="' + esc(c.image) + '">' : ''; }
@@ -1871,10 +1941,19 @@ function renderSort() {
       seg("g-" + g.id, g.name, [["mustHave", "Must-have"], ["drop", "Not needed"]], mustHaveOn(g) ? "mustHave" : "drop", 'data-gk="' + esc(g.id) + '"') + '</li>').join("") + '</ul>';
   // Other questions: set in the data, asked in a step of their own, each answer saying what it does.
   $("other-qs").hidden = !QUESTIONS.length;
-  $("other-qs").innerHTML = !QUESTIONS.length ? "" : '<h3 style="margin:0">Questions first</h3><ul class="sort">' + QUESTIONS.map(q =>
-    '<li class="srow"><span class="nothumb"></span><div class="txt"><span class="name">' + esc(q.text) + '</span>' +
-    '<div class="small">' + esc(q.a) + ': ' + esc(q.aMeans) + '. ' + esc(q.b) + ': ' + esc(q.bMeans) + '.</div></div>' +
-    seg("q-" + q.id, q.text, [["a", q.a], ["b", q.b]], SORTED.qs[q.id] || "", 'data-q="' + esc(q.id) + '"') + '</li>').join("") + '</ul>';
+  $("other-qs").innerHTML = !QUESTIONS.length ? "" : '<h3 style="margin:0">Questions first</h3><ul class="sort">' + QUESTIONS.map(q => {
+    const v = SORTED.qs[q.id] || "", picked = Custom.pickedIn(q, v), qid = esc(q.id);
+    // One answer: a segmented control (stacked when there are more than two). Several at once: one switch per answer.
+    const main = q.multi ? '<div class="qmulti">' + q.options.map(o => sw(picked.includes(o.id), esc(o.label), 'data-qm="' + qid + '" value="' + esc(o.id) + '"')).join("") + '</div>'
+      : seg("q-" + q.id, q.text, q.options.map(o => [esc(o.id), esc(o.label)]), picked[0] || "", 'data-q="' + qid + '"').replace('class="seg"', 'class="seg' + (q.options.length > 2 ? ' stack' : '') + '"');
+    const escapes = [q.noNone ? null : [Custom.NONE, "None of these"], q.noComplicated ? null : [Custom.COMPLICATED, "It\u2019s complicated"]].filter(Boolean);
+    return '<li class="srow qrow"><span class="nothumb"></span><div class="txt"><span class="name">' + esc(q.text) + '</span>' +
+      (q.multi ? ' <span class="small">(pick any that apply)</span>' : '') +
+      '<ul class="small qmeans">' + q.options.map(o => '<li><strong>' + esc(o.label) + ':</strong> ' + esc(o.means) + '</li>').join("") + '</ul></div>' + main +
+      (escapes.length ? '<div class="qelse"><span class="small">Or, if none of those is your answer:</span>' + seg("qe-" + q.id, "Another answer to: " + q.text, escapes, v, 'data-qe="' + qid + '"') + '</div>' : '') +
+      (v === Custom.NONE ? '<p class="small qsays">Recorded as: the offered answers don\u2019t fit. Claude will ask what would, and send the question again.</p>' : '') +
+      (v === Custom.COMPLICATED ? '<div class="qsays"><label class="small" for="qn-' + qid + '">Say why in a line (optional). This question stays open until it is talked through, so the ranking and result wait or are marked provisional.</label>' +
+        '<input class="link" id="qn-' + qid + '" data-qnote="' + qid + '" maxlength="300" value="' + esc(SORTED.qnotes[q.id] || "") + '"></div>' : '') + '</li>'; }).join("") + '</ul>';
   // Warnings in words: every requirement a must-have, or one option or none left standing.
   const warn = [], mustHaveCount = startOrder.filter(id => kindOf(id) === "mustHave").length, wants = startOrder.filter(id => kindOf(id) === "want").length;
   if (mustHaveCount > 1 && !wants && !startOrder.some(id => kindOf(id) === "open")) warn.push("Every requirement is a must-have, so nothing is left to weigh: the options that pass all of them can't be told apart. Is each one really a deal-breaker?");
@@ -1900,9 +1979,10 @@ function renderStatus() {
   parts.push(left.n ? "up to " + left.n + (left.n === 1 ? " question" : " questions") + " left to rank the wants" : left.text);
   // Not sure and still open rows are neither must-haves nor weighed. Rank wants and Result hold until the owner
   // chooses to continue provisionally; once every row is classified, the choice is forgotten, so a later one holds again.
-  const loose = n("unsure") + open;
-  if (!loose && SORTED.provisional) { SORTED.provisional = false; saveSort(); }
-  if (loose) parts.push(loose + " not classified yet" + (SORTED.provisional ? ", so the ranking and result are provisional" : ""));
+  const loose = n("unsure") + open, openQs = openQuestions().length;
+  if (!loose && !openQs && SORTED.provisional) { SORTED.provisional = false; saveSort(); }
+  if (loose || openQs) parts.push([loose ? loose + " not classified yet" : "", openQs ? openQs + (openQs === 1 ? " question" : " questions") + " still open" : ""].filter(Boolean).join(" and ") +
+    (SORTED.provisional ? ", so the ranking and result are provisional" : ""));
   syncHold();
   $("st-measure").textContent = parts.filter(Boolean).join(" · ").replace(/^./, ch => ch.toUpperCase());
   const last = SORTED.hist[SORTED.hist.length - 1];
@@ -1940,7 +2020,10 @@ $("sort-panel").addEventListener("change", e => { const i = e.target, d = i.data
   else if (d.above) setOther("above", d.above, i.checked || null);
   else if (d.split) setOther("split", d.split, i.checked || null);
   else if (d.gk) setOther("mustHave", d.gk, i.value === "drop" ? "drop" : null);
-  else if (d.q) setOther("q", d.q, i.value); });
+  else if (d.q) setOther("q", d.q, i.value);
+  else if (d.qe) setOther("q", d.qe, i.value);
+  else if (d.qm) { const q = QUESTIONS.find(x => x.id === d.qm); if (q) setOther("q", q.id, Custom.toggled(q, SORTED.qs[q.id], i.value, i.checked)); }
+  else if (d.qnote !== undefined) { SORTED.qnotes[d.qnote] = i.value.trim().slice(0, 300); saveSort(); render(); } });
 $("sort-rest").addEventListener("click", () => {
   const open = startOrder.filter(id => kindOf(id) === "open"); if (!open.length) return;
   open.forEach(id => { SORTED.hist.push({ id, from: "open", to: "want" }); KINDS[id] = "want"; });
@@ -1999,11 +2082,15 @@ $("sort-panel").addEventListener("click", e => { const b = e.target.closest("but
 // The three views. The page remembers the view and the last row sorted, so a reload comes back to the same place.
 function looseIds() { return startOrder.filter(id => ["unsure", "open"].includes(kindOf(id))); }
 function syncHold() {
-  const loose = looseIds(), hold = SORT && document.body.dataset.view !== "sort" && loose.length > 0 && !SORTED.provisional;
+  const loose = looseIds(), qs = openQuestions(), hold = SORT && document.body.dataset.view !== "sort" && loose.length + qs.length > 0 && !SORTED.provisional;
   if (hold) document.body.dataset.hold = "1"; else delete document.body.dataset.hold;
   if (!hold) return;
-  $("hold-text").textContent = loose.length === 1 ? "One requirement is neither a must-have nor a want yet:" : loose.length + " requirements are neither must-haves nor wants yet:";
-  $("hold-list").innerHTML = loose.map(id => "<li>" + esc(byId[id].name) + " <span class=\"small\">(" + kindWord(kindOf(id)) + ")</span></li>").join("");
+  $("h-hold").textContent = !loose.length ? "A question is still open" : "Some requirements are not classified yet";
+  $("hold-text").textContent = [loose.length === 1 ? "One requirement is neither a must-have nor a want yet" : loose.length ? loose.length + " requirements are neither must-haves nor wants yet" : "",
+    qs.length === 1 ? "one question was answered \u201cIt\u2019s complicated\u201d" : qs.length ? qs.length + " questions were answered \u201cIt\u2019s complicated\u201d" : ""]
+    .filter(Boolean).join(", and ").replace(/^./, ch => ch.toUpperCase()) + ":";
+  $("hold-list").innerHTML = loose.map(id => "<li>" + esc(byId[id].name) + " <span class=\"small\">(" + kindWord(kindOf(id)) + ")</span></li>").join("") +
+    qs.map(q => "<li>" + esc(q.text) + " <span class=\"small\">(it\u2019s complicated)</span></li>").join("");
 }
 function setView(v, { scroll = false } = {}) {
   if (!SORT) return;

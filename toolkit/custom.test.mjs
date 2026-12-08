@@ -151,7 +151,7 @@ test('classifying helps: fall, deadline, floor, classify and other questions', (
   const got = check(set);
   assert.deepEqual(got.errors, []);
   assert.equal(got.data.classify, true);
-  assert.equal(got.data.questions[0].bMeans, 'the date stays in it');
+  assert.deepEqual(got.data.questions[0].options[1], { id: 'b', label: 'No', means: 'the date stays in it' }, 'the two-answer form is read as two options');
   assert.equal(got.data.criteria[0].floor, 4);
   assert.ok(check({ ...set, criteria: [{ id: 'A', name: 'a', floor: 7 }, set.criteria[1]] }).errors.length);
   assert.ok(check({ ...set, classify: "yes" }).errors.length);
@@ -175,4 +175,35 @@ test('the older field names (gates, ownGates, ownGateResults) are read as must-h
   assert.deepEqual(got.data.parts[0].mustHaves, { SAFE: [1, 0] });
   assert.deepEqual(got.data.parts[0].ownMustHaveResults, { OWN: [1, 1] });
   assert.equal(JSON.stringify(got.data).includes('ates'), false);
+});
+
+test('other questions: any number of answers, several at once, none of these, it\'s complicated', async () => {
+  const { questionOf, pickedIn, toggled, questionAnswerText, isOpenAnswer, NONE, COMPLICATED } = await import('./custom.js');
+  const q = { id: 'SHOW', text: 'How should I show it?', multi: true, options: [
+    { id: 'PAGE', label: 'A page', means: 'I get a link' }, { id: 'PIC', label: 'A picture', means: 'I see it in the thread' }, { id: 'TXT', label: 'Text', means: 'plain words' }] };
+  const set = { title: 'T', classify: true, questions: [q], criteria: [{ id: 'A', name: 'a' }, { id: 'B', name: 'b' }] };
+  assert.deepEqual(check(set).errors, []);
+  assert.equal(check(set).data.questions[0].multi, true);
+  assert.ok(check({ ...set, questions: [{ ...q, options: [q.options[0]] }] }).errors.length, 'at least two answers');
+  assert.ok(check({ ...set, questions: [{ ...q, options: [q.options[0], q.options[0]] }] }).errors.length, 'answer ids are used once');
+  assert.ok(check({ ...set, questions: [{ ...q, options: [q.options[0], { id: '~none', label: 'x', means: 'y' }] }] }).errors.length, 'an id cannot look like a fixed answer');
+  assert.ok(check({ ...set, questions: [{ ...q, noNone: 'yes' }] }).errors.length);
+  // Several at once: kept in the question's order, whatever order they were picked in.
+  assert.equal(toggled(q, null, 'PIC', true), 'PIC');
+  assert.equal(toggled(q, 'PIC', 'PAGE', true), 'PAGE+PIC');
+  assert.equal(toggled(q, 'PAGE+PIC', 'PAGE', false), 'PIC');
+  assert.equal(toggled(q, 'PIC', 'PIC', false), null);
+  assert.equal(toggled(q, NONE, 'TXT', true), 'TXT', 'picking a real answer replaces a fixed one');
+  assert.deepEqual(pickedIn(q, COMPLICATED), []);
+  // The record says how each answer reads.
+  assert.equal(questionAnswerText(q, 'PAGE'), 'SHOW A page (I get a link)');
+  assert.equal(questionAnswerText(q, 'PAGE+PIC'), "SHOW A page + A picture (I get a link; I see it in the thread). All of these apply: check they don't conflict.");
+  assert.match(questionAnswerText(q, NONE), /^SHOW none of: A page, A picture, Text\. The offered answers don't fit/);
+  assert.match(questionAnswerText(q, COMPLICATED, 'depends on the day'), /^SHOW it's complicated: \u201cdepends on the day\u201d\. Still open/);
+  assert.match(questionAnswerText(q, COMPLICATED), /\(no note\)/);
+  assert.equal(isOpenAnswer(COMPLICATED), true);
+  assert.equal(isOpenAnswer(NONE), false);
+  // The older form keeps its saved answers: "a" and "b" are the option ids.
+  const old = questionOf({ id: 'STOP', text: 'OK?', a: 'Yes', aMeans: 'm1', b: 'No', bMeans: 'm2' });
+  assert.equal(questionAnswerText(old, 'a'), 'STOP Yes (m1)');
 });
