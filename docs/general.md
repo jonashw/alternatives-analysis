@@ -123,6 +123,7 @@ A criterion can only be as clear as the requirement behind it, so write the requ
 - **The conversation is for the interview.** Ask about real moments, listen, and ask why (see The interview). It is not for getting a list approved.
 - **The page is for approval.** The decision owner first meets the draft requirements on the **Classify** step of the [Requirements Elicitation Tool](https://alternatives.jonashw.dev/toolkit/requirements.html), through a link the analyst prepares: `requirements.html#data=...` with `"classify": true`, before any options exist (see "Requirements first" in the [toolkit README](https://alternatives.jonashw.dev/toolkit/README.md)). There the decision owner marks each requirement must-have, want, not sure or not needed, adds what is missing, and copies the result back.
 - **Never list the requirements in the conversation for approval.** A list in the conversation asks the decision owner to approve the same words again every time one of them changes. The page keeps every earlier choice and asks only about what is new.
+- **Name the tool when you hand over the link.** The first time a post or message gives the link, name the tool and what to do there: "Classify the requirements in the Requirements Elicitation Tool: <link>". After that, call it "the requirements link". Never name a link by its step alone ("Classify link", "Sort link"): a step name means nothing to someone who has not used the page.
 
 The order is: who is affected, the interview, the draft, the link, the classifying, the premortem, and only then criteria.
 

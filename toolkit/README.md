@@ -12,6 +12,8 @@ Until 2026-12-03 the page was called the Criteria Ranker, at `criteria-ranker.ht
 
 **The owner first meets the draft requirements on the Classify step, through a link. Never list requirements in the conversation for approval.** The conversation is for the interview (real moments, asking why); the page is for approval.
 
+**Name the tool when you hand over the link.** The first time, write "Classify the requirements in the Requirements Elicitation Tool:" before the link. After that, "the requirements link" is enough. Never call it by its step alone ("Classify link"): the owner approved this wording (2026-12-08) because a step name means nothing to someone who has not used the page.
+
 Before any options exist, hand the owner a link to the hosted page with `"classify": true`:
 
 ```json
