@@ -4,7 +4,7 @@
 // Pure: no DOM, no storage. The page shows every string from a set as text, never as HTML.
 // The format is documented in toolkit/README.md ("Try it with your own criteria") and requirements.schema.json.
 
-export const LIMITS = { criteria: 40, alternatives: 12, parts: 12, mustHaves: 12, text: 300, questions: 6, image: 20000, json: 40000, link: 2000 };
+export const LIMITS = { criteria: 40, alternatives: 12, parts: 12, mustHaves: 12, text: 300, questions: 6, options: 6, image: 20000, json: 40000, link: 2000 };
 const IMAGE = /^(https:\/\/\S+|data:image\/(png|jpeg|gif|webp|svg\+xml);base64,[A-Za-z0-9+\/=]+)$/;
 const DRAFT = /^NEW[0-9]{1,3}$/;
 
@@ -74,6 +74,51 @@ export const modern = json => {
   const out = renamed(json);
   if (Array.isArray(out.parts)) out.parts = out.parts.map(p => p && typeof p === 'object' && !Array.isArray(p) ? renamed(p) : p);
   return out;
+};
+
+// ---- Other questions: any number of answers, several at once, and two answers that are always there ----
+// An answer is saved as text: one option id ("PAGE"), several joined with "+" ("PAGE+PIC", multi only), NONE or COMPLICATED.
+// Option ids never hold "~", so the two fixed answers can't clash with one.
+export const NONE = '~none';
+export const COMPLICATED = '~complicated';
+
+/** A question in today's form. The two-answer form { a, aMeans, b, bMeans } becomes options with ids "a" and "b", so saved answers still fit. */
+export const questionOf = q => {
+  if (!q || typeof q !== 'object' || Array.isArray(q) || q.options !== undefined) return q;
+  const { a, aMeans, b, bMeans, ...rest } = q;
+  return { ...rest, options: [{ id: 'a', label: a, means: aMeans }, { id: 'b', label: b, means: bMeans }] };
+};
+
+/** The option ids picked in a saved answer, in the question's own order ([] for none of these, it's complicated, or no answer). */
+export const pickedIn = (q, value) => {
+  if (typeof value !== 'string' || !value || value.startsWith('~')) return [];
+  const ids = value.split('+');
+  return q.options.filter(o => ids.includes(o.id)).map(o => o.id);
+};
+
+/** Switch one option on or off in a multi question's saved answer. Returns the new answer, or null when nothing is picked. */
+export const toggled = (q, value, id, on) => {
+  const now = pickedIn(q, value).filter(x => x !== id).concat(on ? [id] : []);
+  return q.options.filter(o => now.includes(o.id)).map(o => o.id).join('+') || null;
+};
+
+/** True while an answer leaves the question open: "It's complicated" waits on a follow-up, as Not sure does on a requirement. */
+export const isOpenAnswer = value => value === COMPLICATED;
+
+/**
+ * A saved answer as one line of the copied record, saying how it reads:
+ *   STOP Yes (the date leaves the decision)
+ *   SHOW A page + A picture (I get a link; I see it in the thread). Both apply: check they don't conflict.
+ *   SHOW none of: A page, A picture. The offered answers don't fit: ask what would, then send the question again.
+ *   SHOW it's complicated: "depends on the day". Still open: follow up in the conversation.
+ */
+export const questionAnswerText = (q, value, note) => {
+  const labels = q.options.map(o => o.label).join(', ');
+  if (value === NONE) return q.id + ' none of: ' + labels + ". The offered answers don't fit: ask what would, then send the question again.";
+  if (value === COMPLICATED) return q.id + " it's complicated" + (note ? ': \u201c' + note + '\u201d' : ' (no note)') + '. Still open: follow up in the conversation.';
+  const got = q.options.filter(o => pickedIn(q, value).includes(o.id));
+  if (!got.length) return '';
+  return q.id + ' ' + got.map(o => o.label).join(' + ') + ' (' + got.map(o => o.means).join('; ') + ')' + (got.length > 1 ? ". All of these apply: check they don't conflict." : '');
 };
 
 const fail = msg => ({ data: null, errors: [msg], warnings: [] });
@@ -149,13 +194,22 @@ export const check = json => {
       return { id: g && g.id, name: text(g && g.name, where + '[' + i + '].name', true) }; });
   };
 
-  // Other yes-or-no questions for the Classify step, each answer saying what it does: { id, text, a, aMeans, b, bMeans }.
+  // Other questions for the Classify step, each answer saying what it does: { id, text, options: [{ id, label, means }], multi }.
+  // The older two-answer form { a, aMeans, b, bMeans } is still read (see questionOf).
   if (json.questions !== undefined) {
     if (!Array.isArray(json.questions) || json.questions.length > LIMITS.questions) err('questions must be a list of at most ' + LIMITS.questions + '.');
-    else out.questions = json.questions.map((q, i) => { const w = 'questions[' + i + ']';
+    else out.questions = json.questions.map((q0, i) => { const w = 'questions[' + i + ']', q = questionOf(q0);
       if (!q || !okId(q.id)) err(w + '.id must be a short code like the criteria ids.');
-      return { id: q && q.id, text: text(q && q.text, w + '.text', true), a: text(q && q.a, w + '.a', true), aMeans: text(q && q.aMeans, w + '.aMeans', true),
-        b: text(q && q.b, w + '.b', true), bMeans: text(q && q.bMeans, w + '.bMeans', true) }; });
+      const o = { id: q && q.id, text: text(q && q.text, w + '.text', true) };
+      const opts = q && q.options;
+      if (!Array.isArray(opts) || opts.length < 2 || opts.length > LIMITS.options) { err(w + '.options must be a list of 2 to ' + LIMITS.options + ' answers, each { id, label, means }.'); o.options = []; }
+      else { const seen = new Set();
+        o.options = opts.map((p, j) => { const pw = w + '.options[' + j + ']';
+          if (!p || !okId(p.id) || seen.has(p.id)) err(pw + '.id must be a short code, used once in the question.');
+          if (p) seen.add(p.id);
+          return { id: p && p.id, label: text(p && p.label, pw + '.label', true), means: text(p && p.means, pw + '.means', true) }; }); }
+      for (const k of ['multi', 'noNone', 'noComplicated']) if (q && q[k] !== undefined) { if (q[k] === true) o[k] = true; else err(w + '.' + k + ' must be true, or left out.'); }
+      return o; });
   }
   if (json.alternatives !== undefined && json.parts !== undefined) err('Use alternatives (one decision) or parts (a parent with parts), not both.');
   if (json.alternatives !== undefined) {
