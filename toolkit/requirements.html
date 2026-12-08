@@ -1395,10 +1395,15 @@ function render() {
   document.getElementById("roll").innerHTML = '<tr><th>Part</th><th>Winner</th><th class="n">Score</th><th class="n">Margin</th><th>Status</th></tr>' +
     roll.map(r => '<tr><td>' + esc(r[0]) + '</td><td>' + esc(r[1]) + '</td><td class="n">' + r[2] + '</td><td class="n">' + r[3] + '</td><td>' + esc(r[4]) + '</td></tr>').join("");
 
+  // Must-haves come first: an option that fails one is out, whatever the ranking says. The analysis's own (fixed) ones
+  // count too, unless the owner called them not needed. Each says what it takes to pass.
+  const fixedOn = MUST_HAVES.filter(mustHaveOn), anyMust = mustIds.length + fixedOn.length;
   document.getElementById("out").value =
-    (LIST ? "My ranking:\n" : "My ranking (" + (curve() === "roc" ? "steep" : "gentle") + " weights):\n") +
+    (anyMust ? "Must-haves (" + (LIST ? "" : "no weight; ") + "an option that fails one is out):\n" +
+      fixedOn.map(g => "- " + g.id + " " + g.name + " (set by the analysis)").concat(mustIds.map(id => "- " + id + " " + byId[id].name +
+        (LIST || !scoredParts(id).length ? "" : " (passes at a score of " + floorOf(id) + " or more)"))).join("\n") + "\n\n" : "") +
+    (LIST ? "My ranking:\n" : "My ranking of the wants (" + (curve() === "roc" ? "steep" : "gentle") + " weights):\n") +
     rk.map((id, i) => (i + 1) + ". " + id + " " + byId[id].name + (LIST ? "" : " (" + (100 * w[i]).toFixed(1) + "%)") + (i > 0 && tied(rk[i - 1], id) ? " [about the same as the one above]" : "")).join("\n") +
-    (mustIds.length ? (LIST ? "\nMust-haves: " : "\nMust-haves (no weight; pass at a score of 3 or more): ") + mustIds.map(id => id + " " + byId[id].name).join("; ") : "") +
     (SORT ? sortedText() : "") +
     (LIST ? "" : "\n" + (MULTI ? "Parts:\n" : "") + textParts.join("\n")) +
     (answers.length ? "\nSet by " + answers.length + " pairwise answers: " + answers.map(x => Pairwise.answerText(x)).join(", ") : "") +
@@ -1417,7 +1422,6 @@ function sortedText() {
     (pendingWants().length ? "\nWants not placed yet: " + pendingWants().join(", ") : "") +
     (drafts.length ? "\nAdded on the page, not yet in the analysis: " + drafts.map(c => c.id + " \u201c" + c.name + "\u201d (" + kindWord(kindOf(c.id)) + ")").join("; ") : "") +
     (of("unsure").length ? "\nNot sure yet: " + of("unsure").map(id => id + " " + byId[id].name).join("; ") : "") +
-    (mustIds.some(id => floorOf(id) !== 3) ? "\nPass scores: " + mustIds.filter(id => floorOf(id) !== 3).map(id => id + " passes at " + floorOf(id) + " or more").join(", ") : "") +
     (mustIds.some(id => SORTED.above[id]) ? "\nAlso weighed beyond the floor: " + mustIds.filter(id => SORTED.above[id]).join(", ") : "") +
     (MUST_HAVES.some(g => !mustHaveOn(g)) ? "\nFixed must-haves called not needed: " + MUST_HAVES.filter(g => !mustHaveOn(g)).map(g => g.id + " " + g.name).join("; ") : "") +
     (startOrder.some(id => SORTED.split[id]) ? "\nReally two things, to split: " + startOrder.filter(id => SORTED.split[id]).join(", ") : "") +
