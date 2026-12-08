@@ -77,8 +77,9 @@ summary{cursor:pointer;font-weight:500}
 /* One fixed bar above the two choices, so the controls never move between questions. */
 .ask-bar{display:grid;grid-template-columns:48px 48px minmax(0,1fr) 48px;gap:8px;align-items:stretch}
 .ask-bar #ask-stop{margin-right:12px}
-.ask-bar.idle-bar{display:flex;max-width:560px}
-.ask-bar.idle-bar button:not(.icon){flex:1 1 0}
+/* The idle bar wraps instead of squeezing: each button is at least as wide as its label, so a label never clips on a narrow phone. */
+.ask-bar.idle-bar{display:flex;flex-wrap:wrap;max-width:560px}
+.ask-bar.idle-bar button:not(.icon){flex:1 0 auto;max-width:100%;white-space:normal}
 .ask-bar.idle-bar button.icon{flex:0 0 48px}
 .ask-bar button{min-height:48px;display:flex;align-items:center;justify-content:center;gap:6px;text-align:center;white-space:nowrap;overflow:hidden;border-width:2px}
 .ask-bar button.icon{padding:0}
@@ -105,6 +106,9 @@ button.was{border:2px dashed var(--ask)}
 .ask .many button.choice{min-height:64px}
 .ask .many button.choice .num{color:var(--muted);font-variant-numeric:tabular-nums;margin-right:6px}
 .seg.wide span{padding:0 12px;white-space:nowrap}
+/* Break up big ties: on the narrowest phones the two choices wrap inside their halves rather than clip. */
+#keep-mode-box .seg{max-width:100%}
+#keep-mode-box .seg span{white-space:normal;text-align:center;line-height:1.2;padding:4px 12px}
 /* Pass or fail on a mustHave made from a tie: a switch, never a button. */
 .sw{display:inline-flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap}
 .sw input{appearance:none;-webkit-appearance:none;width:36px;height:20px;border-radius:10px;background:var(--line);position:relative;margin:0;cursor:pointer;flex:none}
