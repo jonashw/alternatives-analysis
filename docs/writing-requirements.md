@@ -104,7 +104,7 @@ A reader assumes a new word means a new thing.
 
 ## Must-have or want
 
-Once a requirement is written, it gets one of two classes (Kepner and Tregoe 1965: MUSTs and WANTs):
+Once a requirement is written, it gets one of two classes (Kepner and Tregoe 1965: MUSTs and WANTs; taught today as "Musts and Wants" in Puccio 2013):
 
 - **Must-have.** An option that falls short is out, however well it does elsewhere. Pass or fail, no weight.
 - **Want.** The owner would give up some of it to get more of another. Wants are ranked, weighted and scored.
@@ -160,6 +160,7 @@ The draft requirements go to the decision owner on the **Classify** step of the 
 - Keeney, R. L. (1992). *Value-Focused Thinking.* Harvard University Press. Fundamental versus means objectives.
 - Robertson, S. and Robertson, J. *Mastering the Requirements Process* (Volere). The fit criterion.
 - Kepner, C. H. and Tregoe, B. B. (1965). *The Rational Manager.* McGraw-Hill. MUST and WANT objectives.
+- Puccio, G. J. (2013). *The Creative Thinker's Toolkit.* The Great Courses. Lecture 16, "Evaluating Creative Solutions and Making Decisions", teaches the Evaluation Matrix and "Musts and Wants", and argues for making implicit criteria explicit. An inspiration for this spec (see Classifying).
 - Flanagan, J. C. (1954). "The critical incident technique." *Psychological Bulletin* 51(4).
 - Reynolds, T. J. and Gutman, J. (1988). "Laddering theory, method, analysis, and interpretation." *Journal of Advertising Research* 28(1).
 - Klein, G. (2007). "Performing a Project Premortem." *Harvard Business Review* 85(9).
