@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://alternatives.jonashw.dev/toolkit/requirements.schema.json",
   "title": "Requirements Elicitation Tool requirements set",
-  "description": "A criteria set for https://alternatives.jonashw.dev/toolkit/requirements.html, pasted into 'Try it with your own criteria' or carried in a link as #data=<base64url of this JSON>. Three shapes: a plain list (title + criteria), one decision (add alternatives and scores), or a parent with parts (add parts). See toolkit/README.md, 'Try it with your own criteria'.",
+  "description": "A criteria set for https://alternatives.jonashw.dev/toolkit/requirements.html, pasted into 'Try it with your own criteria' or carried in a link as ?from=link#z=<base64url of this JSON, raw-deflated> (or the older #data=<base64url of this JSON>). Three shapes: a plain list (title + criteria), one decision (add alternatives and scores), or a parent with parts (add parts). See toolkit/README.md, 'Try it with your own criteria'.",
   "type": "object",
   "required": ["title", "criteria"],
   "properties": {

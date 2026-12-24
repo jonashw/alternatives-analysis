@@ -1,7 +1,8 @@
 // Tests for custom.js: pasted and linked criteria sets.  node --test toolkit/custom.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { read, check, fromFragment, fragmentText, toLink, toBase64url, fromBase64url, storageKey, oldStorageKey, SAMPLE, LIMITS } from './custom.js';
+import { read, check, fromFragment, fragmentText, toLink, toShortLink, toZ, fromZ, inflateRaw, markedAsLink, toBase64url, fromBase64url, storageKey, oldStorageKey, SAMPLE, LIMITS } from './custom.js';
+import zlib from 'node:zlib';
 
 const list = { title: 'Which site hurts most when down', criteria: [{ id: 'A', name: 'Site A' }, { id: 'B', name: 'Site B' }] };
 
@@ -9,7 +10,7 @@ test('the sample set is valid and round-trips through a link', () => {
   const got = check(SAMPLE);
   assert.deepEqual(got.errors, []);
   const link = toLink(got.data, 'https://alternatives.jonashw.dev/toolkit/requirements.html#old');
-  assert.ok(link.startsWith('https://alternatives.jonashw.dev/toolkit/requirements.html#data='));
+  assert.ok(link.startsWith('https://alternatives.jonashw.dev/toolkit/requirements.html?from=link#data='));
   assert.ok(!/[+/=]/.test(link.split('#data=')[1]), 'base64url, no padding');
   assert.deepEqual(fromFragment('#' + link.split('#')[1]).data, got.data);
 });
@@ -206,4 +207,44 @@ test('other questions: any number of answers, several at once, none of these, it
   // The older form keeps its saved answers: "a" and "b" are the option ids.
   const old = questionOf({ id: 'STOP', text: 'OK?', a: 'Yes', aMeans: 'm1', b: 'No', bMeans: 'm2' });
   assert.equal(questionAnswerText(old, 'a'), 'STOP Yes (m1)');
+});
+
+test('a short link carries the set deflated after #z=, and is shorter than the #data= form', async () => {
+  const data = check(SAMPLE).data, base = 'https://alternatives.jonashw.dev/toolkit/requirements.html?from=link#old';
+  const short = await toShortLink(data, base), long = toLink(data, base);
+  assert.ok(short.startsWith('https://alternatives.jonashw.dev/toolkit/requirements.html?from=link#z='));
+  assert.ok(!/[+/=]/.test(short.split('#z=')[1]), 'base64url, no padding');
+  assert.ok(short.length < long.length * 0.7, short.length + ' vs ' + long.length);
+  assert.deepEqual(fromFragment('#' + short.split('#')[1]).data, data);
+  assert.deepEqual(read(short).data, data, 'a pasted short link reads like the JSON');
+});
+
+test('#z= reads what Python and Node make with raw deflate, in any language', async () => {
+  const t = JSON.stringify({ title: 'Café, 東京, emoji 🎉', criteria: [{ id: 'A', name: 'R1 one' }, { id: 'B', name: 'R2 two' }] });
+  for (const level of [0, 1, 6, 9]) assert.equal(fromZ(zlib.deflateRawSync(Buffer.from(t), { level }).toString('base64url')), t);
+  assert.equal(fromZ(await toZ(t)), t);
+});
+
+test('the inflater matches zlib on random data, every level and strategy', () => {
+  for (let t = 0; t < 300; t++) {
+    const len = Math.floor(Math.random() * 6000), alpha = 1 + Math.floor(Math.random() * 255), b = Buffer.alloc(len);
+    for (let i = 0; i < len; i++) b[i] = Math.random() < 0.5 && i > 10 ? b[i - 1 - Math.floor(Math.random() * 10)] : Math.floor(Math.random() * alpha);
+    const c = zlib.deflateRawSync(b, { level: [0, 1, 6, 9][t % 4], strategy: t % 4 });
+    assert.deepEqual(Buffer.from(inflateRaw(c, 1e6)), b);
+  }
+});
+
+test('a cut, damaged or oversized #z= part gives an error, not a crash or a hang', () => {
+  const code = zlib.deflateRawSync(Buffer.from(JSON.stringify(SAMPLE))).toString('base64url');
+  assert.equal(fromFragment('#z=' + code.slice(0, code.length / 2)).data, null);
+  assert.equal(fromFragment('#z=AAAA').data, null);
+  const bomb = zlib.deflateRawSync(Buffer.alloc(1e6, 32)).toString('base64url');
+  assert.equal(fromFragment('#z=' + bomb).data, null);
+});
+
+test('the query marker tells a share link that lost its # part from a plain visit', () => {
+  assert.equal(markedAsLink('?from=link'), true);
+  assert.equal(markedAsLink('?example=parts&from=link'), true);
+  assert.equal(markedAsLink(''), false);
+  assert.equal(markedAsLink('?example=parts'), false);
 });
