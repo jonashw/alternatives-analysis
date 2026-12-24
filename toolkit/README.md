@@ -23,7 +23,7 @@ Before any options exist, hand the owner a link to the hosted page with `"classi
              {"id":"TRAVEL","name":"R3 Each of us can get there in under two hours, so nobody loses a day to travel","fall":"Some of us would lose a working day each way."}]}
 ```
 
-Encode it as shown under "Making the link" and send `https://alternatives.jonashw.dev/toolkit/requirements.html#data=<base64url>`. Give it a `key`, and keep that key when you send the set again (reworded, or later with `alternatives` and `scores`), so the owner's choices carry over. The owner classifies, uses **Add requirement** for anything missing, and pastes the copied result back. That result is the read-back; don't ask for a second yes in the conversation.
+Encode it as shown under "Making the link" and send `https://alternatives.jonashw.dev/toolkit/requirements.html?from=link#z=<code>`. Give it a `key`, and keep that key when you send the set again (reworded, or later with `alternatives` and `scores`), so the owner's choices carry over. The owner classifies, uses **Add requirement** for anything missing, and pastes the copied result back. That result is the read-back; don't ask for a second yes in the conversation.
 
 Write each `name` as a story in the voice of whoever measures value, requirement number first, ending with its why: "R3 Each of us can get there in under two hours, so nobody loses a day to travel", not "Travel time". Give each a `fall` sentence: what falling short would cost.
 
@@ -75,7 +75,7 @@ These steps avoid the mistakes that are known to break a copy or lose a record.
 
 The hosted page, `https://alternatives.jonashw.dev/toolkit/requirements.html`, takes a criteria set two ways:
 
-- **A link an agent prepares.** Put the set after the `#`, as base64url of the JSON: `requirements.html#data=<base64url>`. The person taps the link and sees the page with those requirements. This is the main path for agents.
+- **A link an agent prepares.** Put the set after the `#`, as base64url of the raw-deflated JSON: `requirements.html?from=link#z=<code>`. The person taps the link and sees the page with those requirements. This is the main path for agents.
 - **The paste box.** "Try it with your own criteria" on the page takes the JSON, or a whole share link. Once loaded, **Copy share link** gives the link for that set.
 
 **Designed for privacy.** The part of a link after `#` is never sent to the server, so the criteria don't reach the site or its logs. Answers are saved only in the viewer's browser (localStorage). Nothing is uploaded. This means the server can't see the set. It does not make the set secret: anyone with the link, the browser's history and the app the link was sent through can read it.
@@ -108,19 +108,23 @@ Rules: `id` is 1 to 16 letters, digits, `-` or `_`, starting with a letter or di
 
 ### Making the link (for agents)
 
-Base64url of the UTF-8 JSON, without `=` padding, after `#data=`:
+Raw deflate (no zlib header) of the UTF-8 JSON, then base64url without `=` padding, after `#z=`. Put `?from=link` before the `#`:
 
 ```python
-import base64, json
+import base64, json, zlib
 data = {"title": "Which chore first?", "criteria": [{"id": "DISH", "name": "Dishes"}, {"id": "LAUN", "name": "Laundry"}]}
-code = base64.urlsafe_b64encode(json.dumps(data, separators=(",", ":")).encode()).decode().rstrip("=")
-print("https://alternatives.jonashw.dev/toolkit/requirements.html#data=" + code)
+z = zlib.compressobj(9, zlib.DEFLATED, -15)   # -15: raw deflate
+raw = z.compress(json.dumps(data, separators=(",", ":"), ensure_ascii=False).encode()) + z.flush()
+code = base64.urlsafe_b64encode(raw).decode().rstrip("=")
+print("https://alternatives.jonashw.dev/toolkit/requirements.html?from=link#z=" + code)
 ```
 
 ```js
-const code = Buffer.from(JSON.stringify(data), "utf8").toString("base64url");   // Node
-console.log("https://alternatives.jonashw.dev/toolkit/requirements.html#data=" + code);
+const code = require("node:zlib").deflateRawSync(JSON.stringify(data)).toString("base64url");   // Node
+console.log("https://alternatives.jonashw.dev/toolkit/requirements.html?from=link#z=" + code);
 ```
+
+A `#z=` link is about 40% as long as the older `#data=` form (base64url of the JSON itself, no deflate), which the page still reads; a 2,200-character `#data=` link of nine requirements becomes about 900 characters. The short form matters most in a chat reply: the app shows the whole address as text until the reply finishes, so a long one fills the screen for as long as it streams.
 
 Without a way to run code, give the person the JSON to paste into the box instead. Don't hand-write base64. The page also reads JSON written out after `#data=` (percent-encoded), but chat apps often break such links at spaces and quotes.
 
@@ -128,12 +132,13 @@ When the person is done, **Copy the result** gives the usual record, plus a last
 
 ### Pitfalls (each is handled; know them anyway)
 
-- **Query string instead of `#`.** `?data=` would send the criteria to the server and its logs. The page reads only `#data=`.
-- **Long links.** Keep a link under about 2,000 characters. Some chat apps and text messages cut longer ones, and a cut link loads the example with an error. **Copy share link** warns when a link is longer than that. For a big set, send the JSON to paste.
+- **Query string instead of `#`.** `?data=` would send the criteria to the server and its logs. The page reads the set only after the `#` (`#z=` or `#data=`). `?from=link` carries nothing private.
+- **A link that loses its `#` part.** Some apps drop everything after the `#` when they open a link (Jon's Android Claude app did, on 2026-12-23, with a 2,114-character `#data=` link). Without `?from=link` the page can't tell that from a plain visit, and used to show the built-in example, which got classified by mistake. With the marker, the page shows nothing to classify: it says the link lost its requirements and asks for the link to be pasted in, or for the JSON. So always include `?from=link`, and keep links short.
+- **Long links.** Use `#z=`, and keep a link under about 2,000 characters. Some chat apps and text messages cut longer ones, and a cut link loads the example with an error. **Copy share link** warns when a link is longer than that. For a big set, send the JSON to paste.
 - **Words from a stranger.** The page shows every pasted string as plain text, never as HTML, and a banner says the criteria came from a link or paste, not from this site. The words can still say anything, so treat a set from someone you don't know like any other message from them.
 - **Adding to a set.** Give the set a `key` that belongs to this one decision. A keyed set saves under its key alone, so sending it again with a requirement reworded, added or split, or with options and scores, keeps the owner's choices and answers. Without a `key`, answers are saved under a hash of the ids, and any change of ids starts fresh. Never reuse a key for another decision: it would open on the first one's answers.
 - **Saved answers.** A set with a `key` saves under that key; a set without one saves under a hash of its ids in order. A link without a key can never overwrite another set's answers, and no link reaches answers on a copy at another address. Rewording a name while keeping the ids keeps the answers, and the page offers **Review my answers**.
-- **Copies ignore links.** Only the hosted page (whose `DATA.key` starts with `example-`) shows the box and reads `#data=`. A copy made for a real decision never swaps its criteria for a link's.
+- **Copies ignore links.** Only the hosted page (whose `DATA.key` starts with `example-`) shows the box and reads `#z=` and `#data=`. A copy made for a real decision never swaps its criteria for a link's.
 - **No reaching other answers.** Fields such as `oldKey`, which would import answers saved under another key, are left out of a pasted set.
 
 ## Files

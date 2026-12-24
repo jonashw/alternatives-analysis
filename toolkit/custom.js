@@ -1,6 +1,9 @@
 // Criteria sets brought in by paste or by link, so anyone can try the hosted page without making a copy.
-// A link carries the set after the #, as base64url of the JSON:  requirements.html#data=eyJ0aXRsZSI6...
+// A link carries the set after the #, as base64url of the raw-deflated JSON:  requirements.html?from=link#z=q1YqSs...
+// The older form, base64url of the JSON itself (#data=eyJ0aXRsZSI6...), is still read. The deflated form is about a third as long.
 // The part after # stays in the browser: it is never sent to the server, so it never reaches its logs.
+// "?from=link" carries nothing private. It lets the page tell a link whose # part was dropped on the way (some chat apps
+// do this) from a plain visit, so it can say so instead of quietly showing the example.
 // Pure: no DOM, no storage. The page shows every string from a set as text, never as HTML.
 // The format is documented in toolkit/README.md ("Try it with your own criteria") and requirements.schema.json.
 
@@ -24,12 +27,115 @@ export const fromBase64url = code => {
   return new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(s, ch => ch.charCodeAt(0)));
 };
 
-/** A share link for a checked set: base is the page address without its #. */
-export const toLink = (data, base) => base.split('#')[0] + '#data=' + toBase64url(JSON.stringify(data));
+// ---- Raw deflate (RFC 1951), read without any library so a link opens at once, before anything else on the page runs ----
+const LBASE = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258];
+const LEXT = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0];
+const DBASE = [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577];
+const DEXT = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13];
+const CL_ORDER = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
+const huffman = lengths => {
+  const count = new Array(16).fill(0), offs = new Array(16).fill(0), sym = [];
+  lengths.forEach(l => { count[l]++; }); count[0] = 0;
+  for (let i = 1; i < 16; i++) offs[i] = offs[i - 1] + count[i - 1];
+  lengths.forEach((l, s) => { if (l) sym[offs[l]++] = s; });
+  return { count, sym };
+};
+const FIXED_L = huffman(Array.from({ length: 288 }, (_, i) => i < 144 ? 8 : i < 256 ? 9 : i < 280 ? 7 : 8));
+const FIXED_D = huffman(new Array(30).fill(5));
 
-/** The JSON text in a fragment ("#data=..."), or null if it has none. Takes base64url, or JSON written out (percent-encoded or not). */
+/** Bytes of raw deflate data, inflated. Throws on data that is cut short, damaged, or would inflate past `max` bytes. */
+export const inflateRaw = (src, max = LIMITS.json * 4) => {
+  let p = 0, buf = 0, cnt = 0;
+  const out = [];
+  const bits = n => {
+    while (cnt < n) { if (p >= src.length) throw new Error('cut short'); buf |= src[p++] << cnt; cnt += 8; }
+    const v = buf & ((1 << n) - 1); buf >>>= n; cnt -= n; return v;
+  };
+  const decode = h => {
+    let code = 0, first = 0, index = 0;
+    for (let len = 1; len < 16; len++) {
+      code |= bits(1);
+      const c = h.count[len];
+      if (code - c < first) return h.sym[index + (code - first)];
+      index += c; first += c; first <<= 1; code <<= 1;
+    }
+    throw new Error('bad code');
+  };
+  const codes = (lt, dt) => {
+    for (;;) {
+      const s = decode(lt);
+      if (s < 256) out.push(s);
+      else if (s === 256) return;
+      else {
+        const i = s - 257; if (i >= 29) throw new Error('bad length');
+        const len = LBASE[i] + bits(LEXT[i]);
+        const d = decode(dt); if (d >= 30) throw new Error('bad distance');
+        const dist = DBASE[d] + bits(DEXT[d]);
+        if (dist > out.length) throw new Error('bad distance');
+        for (let k = 0; k < len; k++) out.push(out[out.length - dist]);
+      }
+      if (out.length > max) throw new Error('too long');
+    }
+  };
+  let last;
+  do {
+    last = bits(1);
+    const type = bits(2);
+    if (type === 0) {
+      buf = 0; cnt = 0;
+      if (p + 4 > src.length) throw new Error('cut short');
+      const len = src[p] | (src[p + 1] << 8), nlen = src[p + 2] | (src[p + 3] << 8); p += 4;
+      if ((len ^ 0xffff) !== nlen || p + len > src.length) throw new Error('bad stored block');
+      for (let k = 0; k < len; k++) out.push(src[p++]);
+      if (out.length > max) throw new Error('too long');
+    } else if (type === 1) codes(FIXED_L, FIXED_D);
+    else if (type === 2) {
+      const hlit = bits(5) + 257, hdist = bits(5) + 1, hclen = bits(4) + 4;
+      const cl = new Array(19).fill(0);
+      for (let i = 0; i < hclen; i++) cl[CL_ORDER[i]] = bits(3);
+      const clt = huffman(cl), lens = [];
+      while (lens.length < hlit + hdist) {
+        const s = decode(clt);
+        if (s < 16) lens.push(s);
+        else if (s === 16) { if (!lens.length) throw new Error('bad repeat'); const prev = lens[lens.length - 1]; for (let r = 3 + bits(2); r--;) lens.push(prev); }
+        else if (s === 17) for (let r = 3 + bits(3); r--;) lens.push(0);
+        else for (let r = 11 + bits(7); r--;) lens.push(0);
+      }
+      if (lens.length > hlit + hdist) throw new Error('bad lengths');
+      codes(huffman(lens.slice(0, hlit)), huffman(lens.slice(hlit)));
+    } else throw new Error('bad block');
+  } while (!last);
+  return Uint8Array.from(out);
+};
+
+const bytesOf = code => Uint8Array.from(atob(code.replace(/-/g, '+').replace(/_/g, '/')), ch => ch.charCodeAt(0));
+const base64urlOf = bytes => { let s = ''; for (const b of bytes) s += String.fromCharCode(b); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+/** base64url of raw-deflated UTF-8 text (the #z= form), and back. */
+export const fromZ = code => new TextDecoder('utf-8', { fatal: true }).decode(inflateRaw(bytesOf(code)));
+export const toZ = async text => {
+  const stream = new Blob([new TextEncoder().encode(text)]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+  return base64urlOf(new Uint8Array(await new Response(stream).arrayBuffer()));
+};
+
+/** The marker a share link carries in its query, outside the private # part. */
+export const LINK_MARK = 'from=link';
+const linkBase = base => { const b = base.split('#')[0].split('?')[0]; return b + '?' + LINK_MARK; };
+/** A share link for a checked set in the older, longer #data= form: base is the page address. */
+export const toLink = (data, base) => linkBase(base) + '#data=' + toBase64url(JSON.stringify(data));
+/** A share link in the short #z= form. Falls back to the #data= form where the browser can't compress. */
+export const toShortLink = async (data, base) => {
+  if (typeof CompressionStream !== 'function') return toLink(data, base);
+  try { return linkBase(base) + '#z=' + await toZ(JSON.stringify(data)); } catch (e) { return toLink(data, base); }
+};
+/** True when an address's query says it was a share link (so a missing # part means the link lost it on the way). */
+export const markedAsLink = search => String(search || '').replace(/^\?/, '').split('&').includes(LINK_MARK);
+
+/** The JSON text in a fragment ("#z=..." or "#data=..."), or null if it has none. Takes deflated base64url, base64url, or JSON written out (percent-encoded or not). */
 export const fragmentText = hash => {
-  const part = String(hash || '').replace(/^#/, '').split('&').find(x => x.startsWith('data='));
+  const parts = String(hash || '').replace(/^#/, '').split('&');
+  const z = parts.find(x => x.startsWith('z='));
+  if (z !== undefined) return fromZ(decodeURIComponent(z.slice(2)).trim());
+  const part = parts.find(x => x.startsWith('data='));
   if (part === undefined) return null;
   const v = part.slice(5);
   if (/^(\{|%7B)/i.test(v)) return decodeURIComponent(v);
@@ -43,7 +149,7 @@ export const fragmentText = hash => {
 export const read = text => {
   let raw = String(text || '').trim();
   try {
-    const at = raw.indexOf('#data=');
+    const at = Math.max(raw.indexOf('#data='), raw.indexOf('#z='));
     if (!raw.startsWith('{') && at >= 0) raw = fragmentText(raw.slice(at));
   } catch (e) { return fail('The link\'s data part could not be decoded. Copy the whole link again.'); }
   if (!raw) return fail('Paste a criteria set as JSON, or a share link.');
