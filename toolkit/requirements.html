@@ -190,6 +190,10 @@ ul.sort{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;ga
 .srow .row .seg{max-width:260px;grid-column:auto}
 .srow .txt > div{margin-top:4px}
 .fall{font-size:.88rem}
+.without{font-size:.92rem;border-left:3px solid var(--line);padding-left:8px}
+.without .ask{display:block;font-weight:600;margin-top:2px}
+.srow > .seg.stack span{white-space:normal;text-align:left;font-size:.92rem}
+.srow > .seg.stack span small{font-size:.82rem;font-weight:400;margin-left:6px}
 .warn{font-size:.85rem;border-left:3px solid var(--win);padding-left:8px}
 #sort-warn{border-left:3px solid var(--win)}
 .thumb{width:44px;height:44px;border-radius:6px;object-fit:cover;background:var(--line);display:block}
@@ -238,7 +242,7 @@ dialog .seg label{flex:1 1 0}
   <!-- Classify: every requirement once, each a must-have, a want or not needed. Every choice can be changed back. -->
   <section class="panel" id="sort-panel" aria-labelledby="h-sort" hidden>
     <h2 id="h-sort">Classify the requirements</h2>
-    <p class="small">For each one, ask: if an option did everything else well but fell short on this, would you still consider it? No makes it a <strong>Must-have</strong> (an option that fails it is out). "Yes, but I'd mind" makes it a <strong>Want</strong> (it gets ranked and weighed). <strong>Not sure</strong> keeps it visible as undecided. <strong>Not needed</strong> sets it aside. You can change any choice later, here or in the middle of the questions; answers you already gave are kept.</p>
+    <p class="small">For each one, take it away: if an option did everything else well but fell short on this, would you still consider it? No makes it a <strong>Must-have</strong> (an option that fails it is out). "Yes, but I'd mind" makes it a <strong>Want</strong> (it gets ranked and weighed). <strong>Not sure</strong> keeps it visible as undecided. <strong>Not needed</strong> sets it aside. A row that shows a <strong>Without it</strong> scene asks the same thing about one real moment: "Would you still go ahead?" You can change any choice later, here or in the middle of the questions; answers you already gave are kept.</p>
     <div id="other-qs" hidden></div>
     <div class="changed-note" id="sort-warn" role="status" hidden></div>
     <div id="fixed-mustHaves" hidden></div>
@@ -962,6 +966,8 @@ const check = json => {
     if (c.fromDraft !== undefined) { if (typeof c.fromDraft === 'string' && DRAFT.test(c.fromDraft)) o.fromDraft = c.fromDraft; else err(where + '.fromDraft must be a draft id such as "NEW1".'); }
     // Classifying helps: what falling short on it means, in plain words; a deadline flag; the pass score as a must-have (default 3).
     const fall = text(c.fall, where + '.fall'); if (fall !== undefined) o.fall = fall;
+    // The take-it-away test: one concrete moment where everything else works but this is missing. The row then asks "Would you still go ahead?"
+    const without = text(c.without, where + '.without'); if (without !== undefined) o.without = without;
     if (c.deadline !== undefined) { if (c.deadline === true) o.deadline = true; else err(where + '.deadline must be true, or left out.'); }
     if (c.floor !== undefined) { if ([1, 2, 3, 4, 5].includes(c.floor)) o.floor = c.floor; else err(where + '.floor must be a whole number from 1 to 5.'); }
     if (c.scores !== undefined) o.scores = c.scores;
@@ -1117,7 +1123,7 @@ const DATA = {
   alternatives: ["A Hosted chat service", "B Self-hosted open source", "C Email lists only"],
   criteria: [
     {id:"COST", name:"R1 We pay no more than our budget each month, so we need no extra sign-off", fall:"We would have to ask for more money, or cut something else.", scores:[3,4,5]},
-    {id:"LEAVE", name:"R2 When we switch tools, our history comes with us, so we never feel locked in", fall:"Leaving would mean losing years of discussion.", scores:[2,5,5], note:"Unsure: does this outrank day-to-day ease?"},
+    {id:"LEAVE", name:"R2 When we switch tools, our history comes with us, so we never feel locked in", fall:"Leaving would mean losing years of discussion.", without:"The tool works well for two years, then we move to another one and every old thread stays behind.", scores:[2,5,5], note:"Unsure: does this outrank day-to-day ease?"},
     {id:"EASE", name:"R3 Each of us can post and reply without help, so nobody is left out", fall:"Some members would stop taking part.", scores:[5,3,4]},
     {id:"UPKEEP", name:"R4 We spend under an hour a month keeping it running, so our time goes to the work", fall:"One of us becomes the part-time admin.", scores:[5,2,4], note:"Self-hosted upkeep is an estimate."},
     {id:"SEARCH", name:"R5 When I need an old decision, I can find it in a minute, so we don't argue it again", fall:"We would repeat discussions we already settled.", scores:[5,4,2]}
@@ -2030,8 +2036,11 @@ function differsAbove(id) {
   return scoredParts(id).some(p => { const v = aliveIn(p).map(j => rawScore(p, id, j)).filter(x => x !== null && x >= floorOf(id)); return new Set(v).size > 1; });
 }
 const KIND_OPTS = [["mustHave", "Must\u2011have"], ["want", "Want"], ["unsure", "Not sure"], ["drop", "Not needed"]];
-function seg(name, label, opts, current, data) {
-  return '<div class="seg" role="radiogroup" aria-label="' + esc(label) + '">' + opts.map(([v, t]) =>
+// A row with a "without it" scene asks "Would you still go ahead?", so its choices are the answers to that question, each with the class it gives.
+const WITHOUT_OPTS = [["mustHave", "No <small>(must\u2011have)</small>"], ["want", "Yes, but I\u2019d mind <small>(want)</small>"], ["drop", "Yes <small>(not needed)</small>"], ["unsure", "Not sure"]];
+function sceneOf(c) { return c.without.replace(/^without it[:,]?\s*/i, "").replace(/\s*would you still go ahead\??\s*$/i, "").trim(); }
+function seg(name, label, opts, current, data, cls) {
+  return '<div class="seg' + (cls ? ' ' + cls : '') + '" role="radiogroup" aria-label="' + esc(label) + '">' + opts.map(([v, t]) =>
     '<label><input type="radio" name="' + esc(name) + '" value="' + v + '" ' + data + (String(current) === String(v) ? " checked" : "") + '><span>' + t + '</span></label>').join("") + '</div>';
 }
 function sw(on, text, data) { return '<label class="sw"><input type="checkbox" role="switch" ' + data + (on ? " checked" : "") + '><span>' + text + '</span></label>'; }
@@ -2039,6 +2048,7 @@ function renderSort() {
   if (!SORT) return;
   const row = id => { const c = byId[id], k = kindOf(id), scored = scoredParts(id).length > 0, out = scored ? rulesOut(id) : [];
     const info = [];
+    if (c.without) info.push('<div class="without"><strong>Without it:</strong> ' + esc(sceneOf(c).replace(/^./, m => m.toLowerCase())) + '<span class="ask">Would you still go ahead?</span></div>');
     if (c.fall) info.push('<div class="fall">' + (/^falling short/i.test(c.fall) ? esc(c.fall) : '<strong>Falling short:</strong> ' + esc(c.fall)) + '</div>');
     if (scored) info.push('<div class="small">' + (k === "mustHave" ? (out.length ? "Rules out " + esc(out.join(", ")) : "Rules out none of the options")
       : (out.length ? "As a must-have it would rule out " + esc(out.join(", ")) : "As a must-have it would rule out none of the options")) + '.</div>');
@@ -2052,7 +2062,7 @@ function renderSort() {
       (c.note ? '<div class="note">' + esc(c.note) + '</div>' : '') + info.join("") +
       '<div class="small" style="margin-top:4px">' + sw(!!SORTED.split[id], "Really two things", 'data-split="' + esc(id) + '"') + '</div>' +
       (c.draft || SORTED.split[id] ? '<div style="margin-top:4px"><button type="button" data-msg="' + esc(id) + '">Message for Claude</button></div>' : '') + '</div>' +
-      seg("k-" + id, c.name, KIND_OPTS, k, 'data-kid="' + esc(id) + '"') + '</li>'; };
+      seg("k-" + id, c.name, c.without ? WITHOUT_OPTS : KIND_OPTS, k, 'data-kid="' + esc(id) + '"', c.without ? 'stack' : '') + '</li>'; };
   const keep = startOrder.filter(id => kindOf(id) !== "drop"), drop = startOrder.filter(id => kindOf(id) === "drop");
   const ae = document.activeElement, fkey = ae && ae.name ? ae.name : null, fv = ae && ae.value;
   $("sort-list").innerHTML = keep.map(row).join("");

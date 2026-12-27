@@ -118,6 +118,13 @@ One question settles it: **"If an option did everything else well but fell short
 | "I can't say yet" | Not sure, for now | The analyst asks about a time it mattered, and rewords it if the words were the problem |
 | "It doesn't matter" | Not needed | It is set aside, and stays in the record |
 
+This is the **take-it-away test**: a requirement is a must-have only if taking it away sinks an otherwise good choice. When the question is hard to answer in the abstract, make it a scene: one concrete moment where everything else works but this is missing, then "Would you still go ahead?"
+
+- **Abstract:** "Is it a must-have that the room has a screen?"
+- **Scene:** "The room is quiet and everyone can get there, but it has no screen, so the plan is passed around on one laptop. Would you still book it?"
+
+"No" is a must-have, "Yes, but I'd mind" is a want, and "Yes" means it is not needed. The Requirements Elicitation Tool shows the scene on the requirement's row when the analyst supplies one. If the scene feels wrong, the requirement's words are probably wrong too, which is worth finding out before anything is ranked.
+
 A requirement can be both. Write the floor as a must-have ("My captures stay private to me") and what lies above the floor as a want ("The fewer services that can see them, the better").
 
 Three signs that something was classified wrong: every requirement is a must-have, so nothing is left to weigh; only one option passes the must-haves, so they alone made the choice; or more than three wants come out "about the same" at the top of the ranking.

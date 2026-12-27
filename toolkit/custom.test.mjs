@@ -148,12 +148,14 @@ test('a criterion may carry a small picture and the draft it came from', () => {
 
 test('classifying helps: fall, deadline, floor, classify and other questions', () => {
   const set = { title: 'T', classify: true, questions: [{ id: 'STOP', text: 'Is a stopgap OK?', a: 'Yes', aMeans: 'the date leaves the decision', b: 'No', bMeans: 'the date stays in it' }],
-    criteria: [{ id: 'A', name: 'a', fall: 'You lose a', deadline: true, floor: 4 }, { id: 'B', name: 'b' }] };
+    criteria: [{ id: 'A', name: 'a', fall: 'You lose a', without: 'Everything else works, but a is gone.', deadline: true, floor: 4 }, { id: 'B', name: 'b' }] };
   const got = check(set);
   assert.deepEqual(got.errors, []);
   assert.equal(got.data.classify, true);
   assert.deepEqual(got.data.questions[0].options[1], { id: 'b', label: 'No', means: 'the date stays in it' }, 'the two-answer form is read as two options');
   assert.equal(got.data.criteria[0].floor, 4);
+  assert.equal(got.data.criteria[0].without, 'Everything else works, but a is gone.', 'the take-it-away scene is kept');
+  assert.ok(check({ ...set, criteria: [{ id: 'A', name: 'a', without: 7 }, set.criteria[1]] }).errors.length, 'a scene must be text');
   assert.ok(check({ ...set, criteria: [{ id: 'A', name: 'a', floor: 7 }, set.criteria[1]] }).errors.length);
   assert.ok(check({ ...set, classify: "yes" }).errors.length);
 });
