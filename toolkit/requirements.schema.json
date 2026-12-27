@@ -37,6 +37,7 @@
           "director": { "const": true, "description": "Optional. Scored on the page with one tap per option instead of by scores." },
           "image": { "type": "string", "maxLength": 20000, "pattern": "^(https://\\S+|data:image/(png|jpeg|gif|webp|svg\\+xml);base64,[A-Za-z0-9+/=]+)$", "description": "Optional. A small picture shown on the requirement's row: an https address or a data:image URI." },
           "fall": { "$ref": "#/$defs/text", "description": "Optional. What falling short on this requirement means, in plain words, shown on the Classify step." },
+          "without": { "$ref": "#/$defs/text", "description": "Optional. The take-it-away test: one concrete moment where everything else works but this is missing, in plain words. The Classify row shows it after \"Without it:\" and asks \"Would you still go ahead?\" (No: must-have. Yes, but I'd mind: want. Yes: not needed.)" },
           "deadline": { "const": true, "description": "Optional. The requirement is a date. As a must-have, the Classify step warns that a date can steer a long-term choice." },
           "floor": { "type": "integer", "minimum": 1, "maximum": 5, "description": "Optional. The score an option needs to pass this requirement as a must-have. Default 3; the owner can change it on the page." },
           "fromDraft": { "type": "string", "pattern": "^NEW[0-9]{1,3}$", "description": "Optional. The draft id (NEW1) the owner gave this requirement with Add requirement on the page; the draft's sorting and answers carry over to this id." }
