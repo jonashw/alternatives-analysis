@@ -190,6 +190,8 @@ ul.sort{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;ga
 .srow .row .seg{max-width:260px;grid-column:auto}
 .srow .txt > div{margin-top:4px}
 .fall{font-size:.88rem}
+.follow{font-size:.92rem;border:1px solid var(--line);border-radius:8px;padding:8px;margin-top:6px;display:flex;flex-direction:column;gap:6px}
+.follow .seg.stack span{white-space:normal;text-align:left;font-size:.92rem}
 .without{font-size:.92rem;border-left:3px solid var(--line);padding-left:8px}
 .without .ask{display:block;font-weight:600;margin-top:2px}
 .srow > .seg.stack span{white-space:normal;text-align:left;font-size:.92rem}
@@ -400,6 +402,8 @@ dialog .seg label{flex:1 1 0}
     <div class="row"><button id="add-copy" class="primary" type="button">Copy the message for Claude</button><button id="add-done" type="button">Done</button><span class="small" id="add-copied" role="status"></span></div>
   </div>
 </dialog>
+
+<p class="small" id="privacy" style="max-width:860px;margin:16px auto;padding:0 16px"><strong>Privacy.</strong> Your answers stay in this browser. This page sends nothing: no requirements, no answers, and no usage tracking. The requirements arrive in the part of the link after #, which a browser never sends to a server. Nothing leaves this device until you copy the result and paste it somewhere yourself. The page does fetch its typeface and one script from public libraries, and any picture a requirement names. Those requests carry none of your content.</p>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.2/Sortable.min.js"></script>
 <script>
@@ -968,6 +972,9 @@ const check = json => {
     const fall = text(c.fall, where + '.fall'); if (fall !== undefined) o.fall = fall;
     // The take-it-away test: one concrete moment where everything else works but this is missing. The row then asks "Would you still go ahead?"
     const without = text(c.without, where + '.without'); if (without !== undefined) o.without = without;
+    // Where the requirement stands in the decision record today, when there is one. If the owner classifies it differently,
+    // its row asks them to confirm the change, so the agent does not have to ask afterwards.
+    if (c.status !== undefined) { if (['mustHave', 'want', 'none'].includes(c.status)) o.status = c.status; else err(where + '.status must be "mustHave", "want" or "none".'); }
     if (c.deadline !== undefined) { if (c.deadline === true) o.deadline = true; else err(where + '.deadline must be true, or left out.'); }
     if (c.floor !== undefined) { if ([1, 2, 3, 4, 5].includes(c.floor)) o.floor = c.floor; else err(where + '.floor must be a whole number from 1 to 5.'); }
     if (c.scores !== undefined) o.scores = c.scores;
@@ -1183,10 +1190,10 @@ try { const moved = localStorage.getItem(KEY + "-gates");
   if (moved !== null) { if (localStorage.getItem(KEY + "-mustHaves") === null) localStorage.setItem(KEY + "-mustHaves", moved); localStorage.removeItem(KEY + "-gates"); }
   ["", "-record", "-live", "-sort"].forEach(sfx => { const v = localStorage.getItem(KEY + sfx);
     if (v && /"gate[sd]?"/.test(v)) localStorage.setItem(KEY + sfx, v.split('"gates":').join('"mustHaves":').split('"gated":').join('"mustIds":').split('"t":"gate"').join('"t":"mustHave"')); }); } catch (e) {}
-let SORTED = { kinds: {}, hist: [], drafts: [], view: "", last: "", floors: {}, above: {}, split: {}, mustHaves: {}, qs: {}, qnotes: {} };
+let SORTED = { kinds: {}, hist: [], drafts: [], view: "", last: "", floors: {}, above: {}, split: {}, mustHaves: {}, qs: {}, qnotes: {}, settle: {}, confirm: {} };
 try { const x = JSON.parse(localStorage.getItem(KEY + "-sort") || "null"); if (x && typeof x === "object") SORTED = { ...SORTED, ...x,
   kinds: x.kinds && typeof x.kinds === "object" ? x.kinds : {}, hist: Array.isArray(x.hist) ? x.hist : [], drafts: Array.isArray(x.drafts) ? x.drafts : [] };
-  ["floors", "above", "split", "mustHaves", "qs", "qnotes"].forEach(k => { if (!SORTED[k] || typeof SORTED[k] !== "object" || Array.isArray(SORTED[k])) SORTED[k] = {}; }); } catch (e) {}
+  ["floors", "above", "split", "mustHaves", "qs", "qnotes", "settle", "confirm"].forEach(k => { if (!SORTED[k] || typeof SORTED[k] !== "object" || Array.isArray(SORTED[k])) SORTED[k] = {}; }); } catch (e) {}
 // A draft the analysis has since taken in (a criterion with fromDraft: "NEW1") hands its sorting and answers to the new id, once.
 D0.criteria.filter(c => c.fromDraft && SORTED.drafts.some(d => d.id === c.fromDraft)).forEach(c => {
   const from = JSON.stringify(c.fromDraft), to = JSON.stringify(c.id);
@@ -1542,7 +1549,7 @@ function sortedText() {
     (MUST_HAVES.some(g => !mustHaveOn(g)) ? "\nFixed must-haves called not needed: " + MUST_HAVES.filter(g => !mustHaveOn(g)).map(g => g.id + " " + g.name).join("; ") : "") +
     (startOrder.some(id => SORTED.split[id]) ? "\nReally two things, to split: " + startOrder.filter(id => SORTED.split[id]).join(", ") : "") +
     (QUESTIONS.some(q => SORTED.qs[q.id]) ? "\nOther questions:\n" + QUESTIONS.filter(q => SORTED.qs[q.id]).map(q =>
-      "- " + Custom.questionAnswerText(q, SORTED.qs[q.id], SORTED.qnotes[q.id])).join("\n") : "");
+      "- " + Custom.questionAnswerText(q, SORTED.qs[q.id], SORTED.qnotes[q.id])).join("\n") : "") + followUpsText();
 }
 // Other questions, in today's form (the two-answer a/b form is read as two options). An answer that names an option the
 // question no longer has is dropped.
@@ -2044,11 +2051,31 @@ function seg(name, label, opts, current, data, cls) {
     '<label><input type="radio" name="' + esc(name) + '" value="' + v + '" ' + data + (String(current) === String(v) ? " checked" : "") + '><span>' + t + '</span></label>').join("") + '</div>';
 }
 function sw(on, text, data) { return '<label class="sw"><input type="checkbox" role="switch" ' + data + (on ? " checked" : "") + '><span>' + text + '</span></label>'; }
+// Follow-ups the page asks itself, so nobody has to come back with them. Both are saved with the other choices and go into the copied result.
+// 1. A requirement that carries its status in the decision record (status) and is classified differently: keep it, or confirm the change.
+// 2. A requirement marked Not sure: what would settle it.
+function wasKind(id) { const st = byId[id].status; return st === "none" ? "drop" : st; }
+function statusChanged(id) { const was = wasKind(id), k = kindOf(id); return !!was && ["mustHave", "want", "drop"].includes(k) && k !== was; }
+function changeConfirmed(id) { return statusChanged(id) && SORTED.confirm[id] === kindOf(id); }
+const TODAY_WORD = { mustHave: "a must-have today (pass or fail)", want: "a want today (weighed against the others)", drop: "not part of the decision today" };
+const KEEP_WORD = { mustHave: "Keep it a must-have", want: "Keep it a want", drop: "Leave it out" };
+const CHANGE_WORD = { mustHave: "Make it a must-have", want: "Make it a want", drop: "Drop it as not needed" };
+const NOW_WORD = { mustHave: "a must-have", want: "a want", drop: "not needed" };
+function followUpsText() {
+  const changed = startOrder.filter(statusChanged), settled = startOrder.filter(id => kindOf(id) === "unsure" && SORTED.settle[id]);
+  return (changed.length ? "\nChanged from the decision record:\n" + changed.map(id => "- " + id + " " + byId[id].name + ": was " + NOW_WORD[wasKind(id)] +
+      ", now " + NOW_WORD[kindOf(id)] + (changeConfirmed(id) ? " (confirmed by the owner)" : " (not confirmed yet)")).join("\n") : "") +
+    (settled.length ? "\nWhat would settle the ones marked not sure:\n" + settled.map(id => "- " + id + ": " + SORTED.settle[id]).join("\n") : "");
+}
 function renderSort() {
   if (!SORT) return;
   const row = id => { const c = byId[id], k = kindOf(id), scored = scoredParts(id).length > 0, out = scored ? rulesOut(id) : [];
     const info = [];
     if (c.without) info.push('<div class="without"><strong>Without it:</strong> ' + esc(sceneOf(c).replace(/^./, m => m.toLowerCase())) + '<span class="ask">Would you still go ahead?</span></div>');
+    if (statusChanged(id)) info.push('<div class="follow"><span><strong>This is ' + TODAY_WORD[wasKind(id)] + '.</strong> You marked it ' + NOW_WORD[k] + '. Which is right?</span>' +
+      seg("c-" + id, "Keep or change " + c.name, [["keep", KEEP_WORD[wasKind(id)]], ["change", CHANGE_WORD[k]]], changeConfirmed(id) ? "change" : "", 'data-confirm="' + esc(id) + '"', 'stack') + '</div>');
+    if (k === "unsure") info.push('<div class="follow"><label for="settle-' + esc(id) + '"><strong>What would settle it?</strong> <span class="small">A fact to find, a person to ask, or a test to run. It goes into the copied result.</span></label>' +
+      '<input class="link" id="settle-' + esc(id) + '" data-settle="' + esc(id) + '" maxlength="300" value="' + esc(SORTED.settle[id] || "") + '"></div>');
     if (c.fall) info.push('<div class="fall">' + (/^falling short/i.test(c.fall) ? esc(c.fall) : '<strong>Falling short:</strong> ' + esc(c.fall)) + '</div>');
     if (scored) info.push('<div class="small">' + (k === "mustHave" ? (out.length ? "Rules out " + esc(out.join(", ")) : "Rules out none of the options")
       : (out.length ? "As a must-have it would rule out " + esc(out.join(", ")) : "As a must-have it would rule out none of the options")) + '.</div>');
@@ -2132,10 +2159,11 @@ function undoText(h) {
   if (h.t === "above") return "Undo: " + (h.from ? "weigh" : "stop weighing") + " " + h.id + " beyond the floor";
   if (h.t === "split") return "Undo: " + h.id + (h.from ? " is two things again" : " is one thing again");
   if (h.t === "mustHave") return "Undo: " + h.id + " back to " + (h.from === "drop" ? "not needed" : "must-have");
+  if (h.t === "confirm") return "Undo: " + h.id + " is not confirmed again";
   if (h.t === "q") return "Undo: " + h.id + " back to " + (h.from ? "your earlier answer" : "unanswered");
   return "Undo: put " + h.id + " back to " + kindWord(h.from);
 }
-const SETS = { floor: "floors", above: "above", split: "split", mustHave: "mustHaves", q: "qs" };
+const SETS = { floor: "floors", above: "above", split: "split", mustHave: "mustHaves", q: "qs", confirm: "confirm" };
 function setOther(t, id, value, { undo = false } = {}) {
   const box = SORTED[SETS[t]], from = box[id];
   if (from === value || (!from && !value)) return;
@@ -2159,6 +2187,8 @@ $("sort-panel").addEventListener("change", e => { const i = e.target, d = i.data
   else if (d.q) setOther("q", d.q, i.value);
   else if (d.qe) setOther("q", d.qe, i.value);
   else if (d.qm) { const q = QUESTIONS.find(x => x.id === d.qm); if (q) setOther("q", q.id, Custom.toggled(q, SORTED.qs[q.id], i.value, i.checked)); }
+  else if (d.confirm) { if (i.value === "keep") { delete SORTED.confirm[d.confirm]; setKind(d.confirm, wasKind(d.confirm)); } else setOther("confirm", d.confirm, kindOf(d.confirm)); }
+  else if (d.settle !== undefined) { const v = i.value.trim().slice(0, 300); if (v) SORTED.settle[d.settle] = v; else delete SORTED.settle[d.settle]; saveSort(); render(); }
   else if (d.qnote !== undefined) { SORTED.qnotes[d.qnote] = i.value.trim().slice(0, 300); saveSort(); render(); } });
 $("sort-rest").addEventListener("click", () => {
   const open = startOrder.filter(id => kindOf(id) === "open"); if (!open.length) return;
