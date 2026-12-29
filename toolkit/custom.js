@@ -275,6 +275,9 @@ export const check = json => {
     const fall = text(c.fall, where + '.fall'); if (fall !== undefined) o.fall = fall;
     // The take-it-away test: one concrete moment where everything else works but this is missing. The row then asks "Would you still go ahead?"
     const without = text(c.without, where + '.without'); if (without !== undefined) o.without = without;
+    // Where the requirement stands in the decision record today, when there is one. If the owner classifies it differently,
+    // its row asks them to confirm the change, so the agent does not have to ask afterwards.
+    if (c.status !== undefined) { if (['mustHave', 'want', 'none'].includes(c.status)) o.status = c.status; else err(where + '.status must be "mustHave", "want" or "none".'); }
     if (c.deadline !== undefined) { if (c.deadline === true) o.deadline = true; else err(where + '.deadline must be true, or left out.'); }
     if (c.floor !== undefined) { if ([1, 2, 3, 4, 5].includes(c.floor)) o.floor = c.floor; else err(where + '.floor must be a whole number from 1 to 5.'); }
     if (c.scores !== undefined) o.scores = c.scores;

@@ -156,6 +156,10 @@ test('classifying helps: fall, deadline, floor, classify and other questions', (
   assert.equal(got.data.criteria[0].floor, 4);
   assert.equal(got.data.criteria[0].without, 'Everything else works, but a is gone.', 'the take-it-away scene is kept');
   assert.ok(check({ ...set, criteria: [{ id: 'A', name: 'a', without: 7 }, set.criteria[1]] }).errors.length, 'a scene must be text');
+  const withStatus = check({ ...set, criteria: [{ id: 'A', name: 'a', status: 'mustHave' }, { id: 'B', name: 'b', status: 'none' }] });
+  assert.deepEqual(withStatus.errors, []);
+  assert.equal(withStatus.data.criteria[0].status, 'mustHave', 'the status in the decision record is kept');
+  assert.ok(check({ ...set, criteria: [{ id: 'A', name: 'a', status: 'gate' }, set.criteria[1]] }).errors.length, 'only mustHave, want or none is a status');
   assert.ok(check({ ...set, criteria: [{ id: 'A', name: 'a', floor: 7 }, set.criteria[1]] }).errors.length);
   assert.ok(check({ ...set, classify: "yes" }).errors.length);
 });
