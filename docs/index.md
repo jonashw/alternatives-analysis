@@ -8,6 +8,8 @@ The specification comes in three variants. Pick the one that fits the decision:
 - **[General](https://alternatives.jonashw.dev/general.md)**: domain-general, for decisions in any field.
 - **[Storytelling](https://alternatives.jonashw.dev/storytelling.md)**: for story decisions: scripts, cutscenes, characters and lore. Adds a required wild option, the director's call on close margins, settings of use, and decisions made of parts.
 
+The **[Model](https://alternatives.jonashw.dev/model.md)** page shows what an analysis is made of: stakeholders, requirements, priorities, alternatives, evaluation, confidence, the proposal, and the decision, as one picture with a plain description.
+
 New to requirements? Start with **[Writing Good Requirements](https://alternatives.jonashw.dev/writing-requirements.md)**: what a good requirement looks like, seven rules with a weak and a better version of each, how to tell a must-have from a want, and a two-minute check.
 
 ### What differs between the variants

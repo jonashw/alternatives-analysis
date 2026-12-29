@@ -1,0 +1,278 @@
+classDiagram
+direction TB
+
+namespace Analysis {
+  class AlternativesAnalysis {
+    <<aggregate root>>
+    key: AnalysisKey
+    title: Text
+    needsQuestion: Text
+    choiceQuestion: Text
+    variant: General | Software | Storytelling
+    status: Status
+    supersedes: List~AnalysisKey~
+    supersededBy: AnalysisKey?
+  }
+  class Status {
+    <<enumeration>>
+    Draft
+    ReadyForReview
+    Deferred
+    Final
+    Superseded
+  }
+  class Deferral {
+    <<value>>
+    decisionTrigger: Text
+    checkBack: Date
+    defaultUntilThen: Text
+  }
+  class TriggerAssessment {
+    <<value, proposed>>
+    novelty: Yes | Maybe | No
+    conflict: Yes | Maybe | No
+    reach: Yes | Maybe | No
+    reversibility: Yes | Maybe | No
+    commitment: Yes | Maybe | No
+    warranted: Boolean, derived
+  }
+  class Part {
+    <<entity>>
+    id: PartId
+    name: Text
+    twoWayDoor: Boolean
+  }
+}
+namespace Stakeholders {
+  class Stakeholder {
+    <<entity>>
+    id: StakeholderId
+    name: Text
+    kind: Person | Group | Rule
+    stakes: Set~Stake~
+    involvement: Raci
+  }
+  class Stake {
+    <<enumeration>>
+    DecisionOwner
+    Pays
+    KeepsItGoing
+    AffectedWithoutChoosing
+    CanSayNo
+    OwnerAYearFromNow
+  }
+  class Raci {
+    <<enumeration>>
+    Responsible: does the analysis
+    Accountable: decides, exactly one
+    Consulted: interviewed
+    Informed: told the result
+  }
+}
+namespace Requirements {
+  class Incident {
+    <<value>>
+    kind: WentWrong | WentWell
+    whatHappened: Text
+  }
+  class PremortemFailure {
+    <<value>>
+    whatWentWrong: Text
+  }
+  class Requirement {
+    <<entity>>
+    number: RequirementNumber
+    situation: Situation?
+    need: Need
+    reason: Reason
+    fit: FitCriterion
+    classification: Classification
+    story: Text, derived
+    fallingShort: Text, derived
+  }
+  class Classification {
+    <<enumeration>>
+    StillOpen
+    NotSure
+    NotNeeded
+    MustHave
+    Want
+  }
+  class Situation {
+    <<value>>
+    when: Text
+  }
+  class Need {
+    <<value>>
+    capability: Text
+  }
+  class Reason {
+    <<value>>
+    soThat: Text
+  }
+  class FitCriterion {
+    <<value, one of>>
+    PassTest: Text
+    Anchors: what 1, 3, and 5 look like
+  }
+  class MustHave {
+    <<entity>>
+    id: MustHaveId
+    passTest: Text
+    floor: Score1to5 = 3
+  }
+  class Want {
+    <<entity>>
+    id: CriterionId
+    anchors: Anchors
+    direction: HigherIsBetter | LowerIsBetter
+  }
+}
+namespace Priorities {
+  class Ranking {
+    <<entity>>
+    answers: List~PairwiseAnswer~
+    checkAnswers: List~PairwiseAnswer~
+    keepOneAnswers: List~KeepOneAnswer~
+    conversion: Steep | Gentle
+    order: List~TieGroup~, derived
+  }
+  class PairwiseAnswer {
+    <<value>>
+    a: CriterionId
+    b: CriterionId
+    verdict: Verdict
+    Verdict = AMattersMore
+    | BMattersMore | AboutTheSame
+  }
+  class Weight {
+    <<value, derived>>
+    criterion: CriterionId
+    value: Fraction 0..1, all sum to 1
+  }
+}
+namespace Alternatives {
+  class Alternative {
+    <<entity>>
+    id: AlternativeId
+    name: Text
+    wild: Boolean, storytelling only
+  }
+}
+namespace Evaluation {
+  class MustHaveResult {
+    <<value>>
+    mustHave: MustHaveId
+    verdict: Pass | Fail
+    reason: Text
+    switchedByOwner: Boolean
+  }
+  class Score {
+    <<value>>
+    criterion: CriterionId
+    value: Score1to5
+    reason: Text (proposed)
+    basis: Measured | Estimate (proposed)
+    scoredBy: Analyst | Director
+  }
+  class Total {
+    <<value, derived>>
+    value: Decimal 1..5
+    vetoed: Boolean
+  }
+}
+namespace Confidence {
+  class RobustnessCheck {
+    <<value>>
+    kind: CheckKind
+    finding: Text
+    winnerHolds: Boolean
+    seed: Integer?
+    trials: Integer?
+  }
+  class CheckKind {
+    <<enumeration>>
+    Dominance
+    WinningMargin
+    CriticalWeight
+    OneScoreFlip
+    NeighbourSwap
+    BigTie
+    WeightCurve (proposed)
+    OrderOnlyWeights
+    NudgedWeights
+    NudgedWeightsAndScores
+    FindTheDecidingFactor
+  }
+  class DecidingFactor {
+    <<value>>
+    input: OneWeight | OneScore | None
+    currentValue: Number?
+    switchingValue: Number?
+    valueOfSettlingIt: Decimal (proposed)
+    question: Text
+    answer: Text?
+  }
+}
+namespace Outcome {
+  class Proposal {
+    <<value, derived>>
+    recommended: AlternativeId
+    runnerUp: AlternativeId?
+    confidence: Clear | Close | Sensitive (proposed)
+  }
+  class Decision {
+    <<value>>
+    outcome: Accepted | Overridden
+    chosen: AlternativeId
+    reason: Text, required if Overridden
+    decidedOn: Date
+  }
+}
+
+Stakeholder --> Stake : has one or more
+Stakeholder --> Raci : plays
+Stakeholder "1 accountable" --> "0..*" Decision : makes
+AlternativesAnalysis "1" *-- "1..*" Stakeholder : affects
+Stakeholder "1" --> "0..*" Incident : recalls
+Incident "1..*" --> "0..*" Requirement : grounds
+Requirement "0..*" --> "1" Stakeholder : in the voice of
+Stakeholder "1 owner" --> "0..*" Requirement : classifies
+AlternativesAnalysis "1" *-- "1..*" Requirement : gathers
+AlternativesAnalysis "1" *-- "0..*" PremortemFailure : imagined by owner
+PremortemFailure "1" --> "0..1" Requirement : covered by, or drafts
+Requirement --> Classification : is classified as
+Requirement "1" *-- "0..1" Situation
+Requirement "1" *-- "1" Need
+Requirement "1" *-- "1" Reason
+Need ..> Reason : asking why leads to
+Requirement "1" *-- "1" FitCriterion : checked by
+Requirement "1" --> "0..1" MustHave : becomes, if must-have
+Requirement "1" --> "0..1" Want : becomes, if want
+AlternativesAnalysis "1" *-- "1" Ranking : weighs wants by
+Stakeholder "1 owner" --> "1" Ranking : answers
+Ranking "1" *-- "0..*" PairwiseAnswer
+PairwiseAnswer --> Want : compares two
+Ranking "1" --> "1..*" Weight : converts order into
+Weight "1" --> "1" Want : belongs to
+AlternativesAnalysis "1" *-- "2..*" Alternative : compares
+Alternative "1" *-- "0..*" MustHaveResult : one per must-have
+MustHaveResult --> MustHave : tests
+Alternative "1" *-- "0..*" Score : one per want
+Score --> Want : rates on
+Alternative "1" --> "1" Total : sums into
+AlternativesAnalysis "1" *-- "0..*" Part : storytelling splits into
+Proposal "1" *-- "1 per CheckKind" RobustnessCheck : tested by
+RobustnessCheck --> CheckKind : is one of
+Proposal "1" *-- "0..1" DecidingFactor : hinges on
+Stakeholder "1 owner" --> "0..1" DecidingFactor : answers
+
+AlternativesAnalysis "1" *-- "0..1" Proposal : methods produce
+AlternativesAnalysis "1" *-- "0..1" Decision : ends in
+Decision --> Proposal : accepts or overrides
+Proposal --> Alternative : recommends
+Total --> Proposal : highest wins
+AlternativesAnalysis --> Status : is in
+AlternativesAnalysis "1" *-- "0..1" Deferral : only while Deferred
+AlternativesAnalysis "1" *-- "1" TriggerAssessment : is warranted by
+RobustnessCheck "0..*" ..> Total : re-runs with changed inputs

@@ -1,0 +1,25 @@
+classDiagram
+direction TB
+namespace Outcome {
+  class Proposal {
+    <<value, derived>>
+    recommended: AlternativeId
+    runnerUp: AlternativeId?
+    confidence: Clear | Close | Sensitive (proposed)
+  }
+  class Decision {
+    <<value>>
+    outcome: Accepted | Overridden
+    chosen: AlternativeId
+    reason: Text, required if Overridden
+    decidedOn: Date
+  }
+}
+Stakeholder "1 accountable" --> "0..*" Decision : makes
+Proposal "1" *-- "1 per CheckKind" RobustnessCheck : tested by
+Proposal "1" *-- "0..1" DecidingFactor : hinges on
+AlternativesAnalysis "1" *-- "0..1" Proposal : methods produce
+AlternativesAnalysis "1" *-- "0..1" Decision : ends in
+Decision --> Proposal : accepts or overrides
+Proposal --> Alternative : recommends
+Total --> Proposal : highest wins

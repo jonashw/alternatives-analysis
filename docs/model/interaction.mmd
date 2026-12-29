@@ -1,0 +1,31 @@
+sequenceDiagram
+autonumber
+actor S as Stakeholders
+actor O as Accountable owner
+actor An as Analyst
+participant AA as AlternativesAnalysis
+participant N as Requirement
+participant P as Priority
+participant E as Evaluation
+participant C as Confidence
+participant D as Decision
+Note over S,D: Question 1. What do the stakeholders need?
+An->>AA: open(needsQuestion)
+An->>S: recall() an Incident
+S-->>N: draftFrom(incident), in the stakeholder's voice
+O->>N: classify(requirement) as MustHave or Want
+O->>P: compare(wantA, wantB), one pair at a time
+P-->>P: toWeights(Steep or Gentle)
+Note over S,D: Question 2. Which alternative best meets those needs?
+An->>AA: assemble(alternatives), two or more
+An->>E: test(mustHave) for each Alternative
+An->>E: score(want, reason) for each Alternative
+P-->>E: total(weights)
+E-->>AA: propose(), highest total wins
+AA->>C: runChecks(), does the winner hold?
+C-->>C: findDecidingFactor()
+C->>O: answer(decidingFactor)
+Note over S,D: The decision
+AA->>O: the Proposal, with its confidence
+O->>D: accept(proposal), or override(proposal, reason)
+D-->>S: Informed stakeholders are told the outcome

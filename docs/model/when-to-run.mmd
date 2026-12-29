@@ -1,0 +1,14 @@
+flowchart TD
+S(["A stakeholder has a need that is not being met"]) --> O{"Does an earlier AA or decision already cover it?"}
+O -- "Yes, and it still holds" --> R1[/"No new AA. Point to the earlier one."/]
+O -- "Yes, but the situation has changed" --> SUP[/"Write a new AA that supersedes the old one."/]
+O -- No --> P["<b>Probability of choosing wrong</b><br/>1 Novelty: is it something not in established use here?<br/>2 Conflict: do stakeholders' needs pull in different directions?"]
+P --> PQ{"Is either answer yes,<br/>or a maybe that cannot be settled cheaply?"}
+PQ -- "No: both are clearly no" --> R2[/"No AA. An established approach is reused and nobody is pulling another way.<br/>Record that reason."/]
+PQ -- Yes --> C["<b>Cost of being wrong</b><br/>3 Reach: does it affect more than one stakeholder or group?<br/>4 Reversibility: is it hard or costly to undo, including getting back what it replaces?<br/>5 Commitment: does it tie up substantial budget, time, or people?"]
+C --> CQ{"Is any answer yes,<br/>or a maybe that cannot be settled cheaply?"}
+CQ -- "No: all three are clearly no" --> R3[/"No AA. Being wrong is cheap, so try it and adjust.<br/>Record that reason."/]
+CQ -- Yes --> AA(["Run the AA before committing"])
+N["A maybe is a missing fact. Find the fact if that is cheap.<br/>If it is not, the maybe counts, because not being able to tell is what an AA is for."]
+N -. "applies here" .- PQ
+N -. "applies here" .- CQ

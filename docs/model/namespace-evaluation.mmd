@@ -1,0 +1,31 @@
+classDiagram
+direction TB
+namespace Evaluation {
+  class MustHaveResult {
+    <<value>>
+    mustHave: MustHaveId
+    verdict: Pass | Fail
+    reason: Text
+    switchedByOwner: Boolean
+  }
+  class Score {
+    <<value>>
+    criterion: CriterionId
+    value: Score1to5
+    reason: Text (proposed)
+    basis: Measured | Estimate (proposed)
+    scoredBy: Analyst | Director
+  }
+  class Total {
+    <<value, derived>>
+    value: Decimal 1..5
+    vetoed: Boolean
+  }
+}
+Alternative "1" *-- "0..*" MustHaveResult : one per must-have
+MustHaveResult --> MustHave : tests
+Alternative "1" *-- "0..*" Score : one per want
+Score --> Want : rates on
+Alternative "1" --> "1" Total : sums into
+Total --> Proposal : highest wins
+RobustnessCheck "0..*" ..> Total : re-runs with changed inputs

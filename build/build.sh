@@ -5,6 +5,8 @@ cd "$(dirname "$0")/.."
 rm -rf _site && mkdir -p _site
 cp CNAME llms.txt robots.txt build/style.css _site/
 cp -r toolkit _site/toolkit
+# Diagrams for the model page: PNGs and their Mermaid sources, served beside /model/.
+mkdir -p _site/model && cp docs/model/*.png docs/model/*.mmd _site/model/
 for src in docs/*.md; do
   name=$(basename "$src" .md)
   cp "$src" "_site/$name.md"

@@ -1,0 +1,80 @@
+classDiagram
+direction TB
+namespace Requirements {
+  class Incident {
+    <<value>>
+    kind: WentWrong | WentWell
+    whatHappened: Text
+  }
+  class PremortemFailure {
+    <<value>>
+    whatWentWrong: Text
+  }
+  class Requirement {
+    <<entity>>
+    number: RequirementNumber
+    situation: Situation?
+    need: Need
+    reason: Reason
+    fit: FitCriterion
+    classification: Classification
+    story: Text, derived
+    fallingShort: Text, derived
+  }
+  class Classification {
+    <<enumeration>>
+    StillOpen
+    NotSure
+    NotNeeded
+    MustHave
+    Want
+  }
+  class Situation {
+    <<value>>
+    when: Text
+  }
+  class Need {
+    <<value>>
+    capability: Text
+  }
+  class Reason {
+    <<value>>
+    soThat: Text
+  }
+  class FitCriterion {
+    <<value, one of>>
+    PassTest: Text
+    Anchors: what 1, 3, and 5 look like
+  }
+  class MustHave {
+    <<entity>>
+    id: MustHaveId
+    passTest: Text
+    floor: Score1to5 = 3
+  }
+  class Want {
+    <<entity>>
+    id: CriterionId
+    anchors: Anchors
+    direction: HigherIsBetter | LowerIsBetter
+  }
+}
+Stakeholder "1" --> "0..*" Incident : recalls
+Incident "1..*" --> "0..*" Requirement : grounds
+Requirement "0..*" --> "1" Stakeholder : in the voice of
+Stakeholder "1 owner" --> "0..*" Requirement : classifies
+AlternativesAnalysis "1" *-- "1..*" Requirement : gathers
+AlternativesAnalysis "1" *-- "0..*" PremortemFailure : imagined by owner
+PremortemFailure "1" --> "0..1" Requirement : covered by, or drafts
+Requirement --> Classification : is classified as
+Requirement "1" *-- "0..1" Situation
+Requirement "1" *-- "1" Need
+Requirement "1" *-- "1" Reason
+Need ..> Reason : asking why leads to
+Requirement "1" *-- "1" FitCriterion : checked by
+Requirement "1" --> "0..1" MustHave : becomes, if must-have
+Requirement "1" --> "0..1" Want : becomes, if want
+PairwiseAnswer --> Want : compares two
+Weight "1" --> "1" Want : belongs to
+MustHaveResult --> MustHave : tests
+Score --> Want : rates on

@@ -1,0 +1,84 @@
+classDiagram
+direction TB
+class AlternativesAnalysis {
+  <<aggregate root>>
+  needsQuestion: What do the stakeholders need?
+  choiceQuestion: Which alternative best meets those needs?
+  status: Draft | Deferred | Final | Superseded
+  warrantedBy: TriggerAssessment
+  open(needsQuestion)
+  assemble(alternatives)
+  propose() Proposal
+  supersede(newAnalysis)
+}
+class Stakeholder {
+  name: Text
+  stakes: Set of Stake
+  involvement: Raci
+  recall() Incident
+  classify(requirement)
+  compare(wantA, wantB)
+  answer(decidingFactor)
+  accept(proposal)
+  override(proposal, reason)
+}
+class Requirement {
+  story: When ___, I ___, so I ___
+  fit: pass test, or 1 to 5 anchors
+  classification: MustHave | Want
+  draftFrom(incident)
+}
+class Priority {
+  order: wants ranked by pairwise answers
+  weights: derived from the order, sum to 1
+  record(pairwiseAnswer)
+  toWeights(Steep | Gentle)
+}
+class Alternative {
+  name: Text
+  passesEvery(mustHave) Boolean
+}
+class Evaluation {
+  mustHaveResults: Pass | Fail each
+  scores: 1 to 5 per want, with a reason
+  total: weighted sum, derived
+  test(mustHave) Pass | Fail
+  score(want, reason) 1 to 5
+  total(weights) Decimal
+}
+class Confidence {
+  robustnessChecks: ten, winner holds?
+  decidingFactor: what it hinges on
+  valueOfSettlingIt: Decimal
+  runChecks() winnerHolds per check
+  findDecidingFactor()
+}
+class Proposal {
+  <<derived>>
+  recommended: Alternative
+  runnerUp: Alternative
+  confidence: Clear | Close | Sensitive
+  restsOn() DecidingFactor
+}
+class Decision {
+  outcome: Accepted | Overridden
+  chosen: Alternative
+  reason: required if Overridden
+  decidedOn: Date
+}
+AlternativesAnalysis "1" *-- "1..*" Stakeholder : starts with
+Stakeholder "1" --> "0..*" Requirement : voices
+Stakeholder "1 owner" --> "1" Priority : ranks the wants
+Requirement "1..*" --> "1" Priority : wants are weighed in
+AlternativesAnalysis "1" *-- "2..*" Alternative : assembles
+Alternative "1" --> "1" Evaluation : is judged in
+Requirement "1..*" --> "0..*" Evaluation : is the yardstick for
+Priority "1" --> "0..*" Evaluation : weights the scores of
+Evaluation "2..*" --> "1" Proposal : highest total wins
+Confidence "1" --> "1" Proposal : tests
+Proposal "1" --> "1" Alternative : recommends
+Decision "0..1" --> "1" Proposal : accepts or overrides
+Stakeholder "1 accountable" --> "0..1" Decision : makes
+AlternativesAnalysis "1" *-- "0..1" Decision : ends in
+AlternativesAnalysis "1" *-- "0..1" Proposal : methods produce
+Confidence "1" ..> "2..*" Evaluation : re-runs with changed inputs

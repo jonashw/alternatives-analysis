@@ -1,0 +1,40 @@
+classDiagram
+direction TB
+namespace Confidence {
+  class RobustnessCheck {
+    <<value>>
+    kind: CheckKind
+    finding: Text
+    winnerHolds: Boolean
+    seed: Integer?
+    trials: Integer?
+  }
+  class CheckKind {
+    <<enumeration>>
+    Dominance
+    WinningMargin
+    CriticalWeight
+    OneScoreFlip
+    NeighbourSwap
+    BigTie
+    WeightCurve (proposed)
+    OrderOnlyWeights
+    NudgedWeights
+    NudgedWeightsAndScores
+    FindTheDecidingFactor
+  }
+  class DecidingFactor {
+    <<value>>
+    input: OneWeight | OneScore | None
+    currentValue: Number?
+    switchingValue: Number?
+    valueOfSettlingIt: Decimal (proposed)
+    question: Text
+    answer: Text?
+  }
+}
+Proposal "1" *-- "1 per CheckKind" RobustnessCheck : tested by
+RobustnessCheck --> CheckKind : is one of
+Proposal "1" *-- "0..1" DecidingFactor : hinges on
+Stakeholder "1 owner" --> "0..1" DecidingFactor : answers
+RobustnessCheck "0..*" ..> Total : re-runs with changed inputs
