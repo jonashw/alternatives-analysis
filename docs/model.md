@@ -1,10 +1,44 @@
 # The Alternatives Analysis Model
 
-An alternatives analysis answers two questions in order: what do the stakeholders need, and which alternative best meets those needs? This page is the model behind the specification: the things an analysis is made of, how they relate, and what each one does.
+An alternatives analysis answers two questions in order: what do the stakeholders need, and which alternative best meets those needs? This page is the model behind the specification. It starts with when an analysis is warranted, then describes an analysis in plain words, and then shows the things it is made of, how they relate, and what each one does.
 
-[![The high-level model as a class diagram. An AlternativesAnalysis starts with one or more Stakeholders, who voice Requirements and rank the wants into a Priority. It assembles two or more Alternatives. Each Alternative is judged in an Evaluation, with the Requirements as the yardstick and the Priority as the weights. The highest total becomes the Proposal, which Confidence tests. A Decision by the accountable Stakeholder accepts or overrides the Proposal.](/model/high-level.png)](/model/high-level.png)
+## When an analysis is warranted
 
-*The high-level model. Each box lists what the thing holds, then what it does. The words on each line say what the relation means, and the numbers at its ends say how many. Tap the picture to open it full size.*
+An analysis starts when a stakeholder has a need that is not being met and the way to meet it is unclear. Not every such need warrants one. Five yes or no tests decide: two about the probability of choosing wrong, and three about the cost of being wrong.
+
+[![A flowchart. Start: a stakeholder has a need that is not being met. If an earlier analysis or decision covers it and still holds, point to it. If the situation has changed, write a new analysis that supersedes the old one. Otherwise ask the two probability tests, Novelty and Conflict. If both are clearly no, no analysis: an established approach is reused and nobody is pulling another way. Otherwise ask the three cost tests, Reach, Reversibility, and Commitment. If all three are clearly no, no analysis: being wrong is cheap, so try it and adjust. Otherwise run the analysis before committing. A maybe is a missing fact: find it if that is cheap, and if not, the maybe counts.](/model/when-to-run.png)](/model/when-to-run.png)
+
+*When to run an analysis. A maybe is a missing fact. Find the fact if that is cheap. If it is not, the maybe counts, because not being able to tell is what an analysis is for.*
+
+### Why these tests
+
+An analysis is worth its cost when the expected cost of choosing wrong is larger than the cost of the analysis:
+
+$$V_{AA} = p_w \cdot C_w - C_{AA}$$
+
+| Symbol | Meaning |
+|---|---|
+| $V_{AA}$ | Value of running the analysis |
+| $p_w$ | Probability of choosing wrong without it, from 0 to 1 |
+| $C_w$ | Cost of being wrong, in money, time, or trust |
+| $C_{AA}$ | Cost of doing the analysis, in the same unit as $C_w$ |
+
+Run the analysis when $p_w \cdot C_w > C_{AA}$. Nobody measures those quantities before a decision, so the five tests in the flowchart stand in for them.
+
+The same rule can be scored. Answer each test 0 for no, 0.5 for maybe, and 1 for yes. Within a side, the strongest test sets the score. Across the two sides, the scores multiply:
+
+| Score | Is the largest of |
+|---|---|
+| $p_w$ | Novelty, Conflict |
+| $C_w$ | Reach, Reversibility, Commitment |
+
+Run the analysis when:
+
+$$p_w \cdot C_w \ge 0.25$$
+
+The scores and the 0.25 line are conventions, like a risk matrix. They put the tests in order. They are not measurements. The line stands in for the cost of the analysis: at 0.25, a maybe on each side is enough.
+
+The idea is the value of information from decision analysis (Howard 1966). Before an analysis there are no alternatives or scores to compute it from, so the tests approximate it.
 
 ## The model in plain words
 
@@ -33,6 +67,14 @@ The eight parts group like this:
 | Confidence | Would the answer survive a small change? | Ten robustness checks, the deciding factor |
 | Decision | What did the owner choose? | Accepted or overridden, the chosen alternative, the reason, the date |
 
+## The model
+
+With that context, here is the whole model in one picture: the eight parts from the table above, what each holds, what each does, and how they relate.
+
+[![The high-level model as a class diagram. An AlternativesAnalysis starts with one or more Stakeholders, who voice Requirements and rank the wants into a Priority. It assembles two or more Alternatives. Each Alternative is judged in an Evaluation, with the Requirements as the yardstick and the Priority as the weights. The highest total becomes the Proposal, which Confidence tests. A Decision by the accountable Stakeholder accepts or overrides the Proposal.](/model/high-level.png)](/model/high-level.png)
+
+*The high-level model. Each box lists what the thing holds, then what it does. The words on each line say what the relation means, and the numbers at its ends say how many. Tap the picture to open it full size.*
+
 ## How the parts work together
 
 The same model, read as a sequence. Each message is one of the behaviors listed on the boxes above.
@@ -46,40 +88,6 @@ The fuller process, including the interview, the premortem, and the Requirements
 [![A sequence diagram of the whole process between the decision owner, other stakeholders, the analyst, and the Requirements Elicitation Tool, in five stages: elicitation, weighting, scoring, robustness, and decision.](/model/process.png)](/model/process.png)
 
 *The process in five stages: elicitation, weighting, scoring, robustness, and decision.*
-
-## When an analysis is warranted
-
-An analysis starts when a stakeholder has a need that is not being met and the way to meet it is unclear. It is worth its cost when the expected cost of choosing wrong is larger than the cost of the analysis:
-
-$$V_{AA} = p_w \cdot C_w - C_{AA}$$
-
-| Symbol | Meaning |
-|---|---|
-| $V_{AA}$ | Value of running the analysis |
-| $p_w$ | Probability of choosing wrong without it, from 0 to 1 |
-| $C_w$ | Cost of being wrong, in money, time, or trust |
-| $C_{AA}$ | Cost of doing the analysis, in the same unit as $C_w$ |
-
-Run the analysis when $p_w \cdot C_w > C_{AA}$. Nobody measures those quantities before a decision, so five yes or no tests stand in for them. Two tests raise the probability of choosing wrong, and three raise the cost of being wrong.
-
-[![A flowchart. Start: a stakeholder has a need that is not being met. If an earlier analysis or decision covers it and still holds, point to it. If the situation has changed, write a new analysis that supersedes the old one. Otherwise ask the two probability tests, Novelty and Conflict. If both are clearly no, no analysis: an established approach is reused and nobody is pulling another way. Otherwise ask the three cost tests, Reach, Reversibility, and Commitment. If all three are clearly no, no analysis: being wrong is cheap, so try it and adjust. Otherwise run the analysis before committing. A maybe is a missing fact: find it if that is cheap, and if not, the maybe counts.](/model/when-to-run.png)](/model/when-to-run.png)
-
-*When to run an analysis. A maybe is a missing fact. Find the fact if that is cheap. If it is not, the maybe counts, because not being able to tell is what an analysis is for.*
-
-The same rule can be scored. Answer each test 0 for no, 0.5 for maybe, and 1 for yes. Within a side, the strongest test sets the score. Across the two sides, the scores multiply:
-
-| Score | Is the largest of |
-|---|---|
-| $p_w$ | Novelty, Conflict |
-| $C_w$ | Reach, Reversibility, Commitment |
-
-Run the analysis when:
-
-$$p_w \cdot C_w \ge 0.25$$
-
-The scores and the 0.25 line are conventions, like a risk matrix. They put the tests in order. They are not measurements. The line stands in for the cost of the analysis: at 0.25, a maybe on each side is enough.
-
-The idea is the value of information from decision analysis (Howard 1966). Before an analysis there are no alternatives or scores to compute it from, so the tests approximate it.
 
 ## The robustness checks
 
