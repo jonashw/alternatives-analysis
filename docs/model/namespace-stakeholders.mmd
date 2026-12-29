@@ -1,0 +1,37 @@
+classDiagram
+direction TB
+namespace Stakeholders {
+  class Stakeholder {
+    <<entity>>
+    id: StakeholderId
+    name: Text
+    kind: Person | Group | Rule
+    stakes: Set~Stake~
+    involvement: Raci
+  }
+  class Stake {
+    <<enumeration>>
+    DecisionOwner
+    Pays
+    KeepsItGoing
+    AffectedWithoutChoosing
+    CanSayNo
+    OwnerAYearFromNow
+  }
+  class Raci {
+    <<enumeration>>
+    Responsible: does the analysis
+    Accountable: decides, exactly one
+    Consulted: interviewed
+    Informed: told the result
+  }
+}
+Stakeholder --> Stake : has one or more
+Stakeholder --> Raci : plays
+Stakeholder "1 accountable" --> "0..*" Decision : makes
+AlternativesAnalysis "1" *-- "1..*" Stakeholder : affects
+Stakeholder "1" --> "0..*" Incident : recalls
+Requirement "0..*" --> "1" Stakeholder : in the voice of
+Stakeholder "1 owner" --> "0..*" Requirement : classifies
+Stakeholder "1 owner" --> "1" Ranking : answers
+Stakeholder "1 owner" --> "0..1" DecidingFactor : answers

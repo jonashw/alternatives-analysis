@@ -1,0 +1,55 @@
+classDiagram
+direction TB
+namespace Analysis {
+  class AlternativesAnalysis {
+    <<aggregate root>>
+    key: AnalysisKey
+    title: Text
+    needsQuestion: Text
+    choiceQuestion: Text
+    variant: General | Software | Storytelling
+    status: Status
+    supersedes: List~AnalysisKey~
+    supersededBy: AnalysisKey?
+  }
+  class Status {
+    <<enumeration>>
+    Draft
+    ReadyForReview
+    Deferred
+    Final
+    Superseded
+  }
+  class Deferral {
+    <<value>>
+    decisionTrigger: Text
+    checkBack: Date
+    defaultUntilThen: Text
+  }
+  class TriggerAssessment {
+    <<value, proposed>>
+    novelty: Yes | Maybe | No
+    conflict: Yes | Maybe | No
+    reach: Yes | Maybe | No
+    reversibility: Yes | Maybe | No
+    commitment: Yes | Maybe | No
+    warranted: Boolean, derived
+  }
+  class Part {
+    <<entity>>
+    id: PartId
+    name: Text
+    twoWayDoor: Boolean
+  }
+}
+AlternativesAnalysis "1" *-- "1..*" Stakeholder : affects
+AlternativesAnalysis "1" *-- "1..*" Requirement : gathers
+AlternativesAnalysis "1" *-- "0..*" PremortemFailure : imagined by owner
+AlternativesAnalysis "1" *-- "1" Ranking : weighs wants by
+AlternativesAnalysis "1" *-- "2..*" Alternative : compares
+AlternativesAnalysis "1" *-- "0..*" Part : storytelling splits into
+AlternativesAnalysis "1" *-- "0..1" Proposal : methods produce
+AlternativesAnalysis "1" *-- "0..1" Decision : ends in
+AlternativesAnalysis --> Status : is in
+AlternativesAnalysis "1" *-- "0..1" Deferral : only while Deferred
+AlternativesAnalysis "1" *-- "1" TriggerAssessment : is warranted by

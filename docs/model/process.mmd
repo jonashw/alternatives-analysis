@@ -1,0 +1,36 @@
+sequenceDiagram
+autonumber
+actor O as Decision owner
+actor S as Other Stakeholders
+participant A as Analyst (agent)
+participant T as Requirements Elicitation Tool
+Note over O,T: Elicitation
+A->>O: Opens an AlternativesAnalysis (status Draft) with its needs question. Who else has a Stake?
+O-->>A: Names the Stakeholders and their Stakes
+A->>O: Interview: "Tell me about the last time this went wrong"
+O-->>A: Incidents
+A->>S: Same interview, where they can be asked
+S-->>A: Incidents
+A->>O: "Why does that matter?" until the Reason appears
+A->>A: Drafts each Requirement: Situation + Need + Reason + FitCriterion
+A->>T: Sends the draft Requirements (no Alternatives yet)
+O->>T: Classifies each Requirement: MustHave, Want, NotSure, NotNeeded
+A->>O: Premortem: "A year from now it went badly. Why?"
+O-->>A: PremortemFailures (each covered by, or drafts, a Requirement)
+Note over O,T: Weighting
+T->>O: "Which Want matters more?" one pair at a time
+O-->>T: PairwiseAnswers, check answers, keep-one answers
+T->>T: Builds the Ranking, converts it into Weights (Steep or Gentle)
+Note over O,T: Scoring
+A->>A: Finds 2 or more Alternatives
+A->>T: A MustHaveResult per Alternative and MustHave
+A->>T: A Score per Alternative and Want, with reason and basis
+O->>T: Reviews, and may switch a MustHaveResult or change a Score
+T->>T: Total per Alternative that passed every MustHave
+Note over O,T: Robustness
+T->>T: Runs the 10 RobustnessChecks on Weights and Scores
+T->>O: Winner, runner-up, each check as one sentence, and the DecidingFactor question
+O-->>T: Answers the DecidingFactor
+Note over O,T: Decision
+O->>A: Accepts the Proposal, or overrides it with a reason. Decision.chosen = an Alternative, status Final
+A->>S: Tells the Informed Stakeholders and files the record

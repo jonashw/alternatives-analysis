@@ -1,0 +1,31 @@
+classDiagram
+direction TB
+namespace Priorities {
+  class Ranking {
+    <<entity>>
+    answers: List~PairwiseAnswer~
+    checkAnswers: List~PairwiseAnswer~
+    keepOneAnswers: List~KeepOneAnswer~
+    conversion: Steep | Gentle
+    order: List~TieGroup~, derived
+  }
+  class PairwiseAnswer {
+    <<value>>
+    a: CriterionId
+    b: CriterionId
+    verdict: Verdict
+    Verdict = AMattersMore
+    | BMattersMore | AboutTheSame
+  }
+  class Weight {
+    <<value, derived>>
+    criterion: CriterionId
+    value: Fraction 0..1, all sum to 1
+  }
+}
+AlternativesAnalysis "1" *-- "1" Ranking : weighs wants by
+Stakeholder "1 owner" --> "1" Ranking : answers
+Ranking "1" *-- "0..*" PairwiseAnswer
+PairwiseAnswer --> Want : compares two
+Ranking "1" --> "1..*" Weight : converts order into
+Weight "1" --> "1" Want : belongs to

@@ -1,0 +1,15 @@
+classDiagram
+direction TB
+namespace Alternatives {
+  class Alternative {
+    <<entity>>
+    id: AlternativeId
+    name: Text
+    wild: Boolean, storytelling only
+  }
+}
+AlternativesAnalysis "1" *-- "2..*" Alternative : compares
+Alternative "1" *-- "0..*" MustHaveResult : one per must-have
+Alternative "1" *-- "0..*" Score : one per want
+Alternative "1" --> "1" Total : sums into
+Proposal --> Alternative : recommends
