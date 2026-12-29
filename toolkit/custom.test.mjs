@@ -160,6 +160,21 @@ test('classifying helps: fall, deadline, floor, classify and other questions', (
   assert.deepEqual(withStatus.errors, []);
   assert.equal(withStatus.data.criteria[0].status, 'mustHave', 'the status in the decision record is kept');
   assert.ok(check({ ...set, criteria: [{ id: 'A', name: 'a', status: 'gate' }, set.criteria[1]] }).errors.length, 'only mustHave, want or none is a status');
+  // Follow-ups, part two: anchors (score meanings in words), a threshold flag, what a must-have removes, and declared tensions.
+  const more = check({ title: 't', classify: true, criteria: [
+    { id: 'A', name: 'a', anchors: { 5: 'same day', 1: 'a week', 3: 'two days' }, threshold: true, removes: ['Option one'] }, { id: 'B', name: 'b' }],
+    tensions: [{ id: 'T1', a: 'A', b: 'B', text: 'Which gives way?', options: [{ id: 'a', label: 'A', means: 'A wins' }, { id: 'b', label: 'B', means: 'B wins' }] }] });
+  assert.deepEqual(more.errors, []);
+  assert.deepEqual(Object.keys(more.data.criteria[0].anchors), ['1', '3', '5'], 'anchors are kept, lowest score first');
+  assert.equal(more.data.criteria[0].threshold, true);
+  assert.deepEqual(more.data.criteria[0].removes, ['Option one']);
+  assert.equal(more.data.tensions[0].b, 'B');
+  const bad = c => check({ title: 't', classify: true, criteria: [{ id: 'A', name: 'a', ...c }, { id: 'B', name: 'b' }] }).errors.length;
+  assert.ok(bad({ anchors: { 3: 'only one' } }), 'anchors need at least two scores');
+  assert.ok(bad({ anchors: { 0: 'none', 6: 'too many' } }), 'anchors are for scores 1 to 5');
+  assert.ok(bad({ threshold: 'yes' }) && bad({ removes: [] }));
+  assert.ok(check({ title: 't', classify: true, criteria: [{ id: 'A', name: 'a' }, { id: 'B', name: 'b' }],
+    tensions: [{ id: 'T1', a: 'A', b: 'Z', text: 'x', options: [] }] }).errors.length >= 2, 'a tension names two criteria and offers answers');
   assert.ok(check({ ...set, criteria: [{ id: 'A', name: 'a', floor: 7 }, set.criteria[1]] }).errors.length);
   assert.ok(check({ ...set, classify: "yes" }).errors.length);
 });
