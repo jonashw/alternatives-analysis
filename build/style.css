@@ -19,3 +19,5 @@ main img { max-width: 100%; height: auto; }
 .diagram svg { display: block; max-width: none; }
 .diagram-view.fit svg { max-width: 100%; height: auto; }
 .diagram button { font: inherit; font-size: 14px; color: var(--fg); background: var(--code); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; margin-bottom: 8px; cursor: pointer; }
+/* An info bar: a short pointer to where something is covered. The word "Info." in the text says what it is; the bar only highlights. */
+.info { border: 1px solid var(--border); border-left: .3em solid var(--accent); border-radius: 6px; background: var(--code); padding: 10px 14px; }
