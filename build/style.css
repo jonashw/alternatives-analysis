@@ -13,3 +13,9 @@ code { background: var(--code); padding: .2em .4em; border-radius: 6px; font-siz
 pre { overflow-x: auto; background: var(--code); padding: 12px; border-radius: 6px; }
 pre code { background: none; padding: 0; }
 main img { max-width: 100%; height: auto; }
+/* A diagram drawn live by diagrams.js. Shrunk to fit, or at full size scrolling sideways in its own box; a button with words switches. */
+.diagram { margin: 1em 0; border: 1px solid var(--border); border-radius: 6px; padding: 8px; }
+.diagram-view { overflow-x: auto; }
+.diagram svg { display: block; max-width: none; }
+.diagram-view.fit svg { max-width: 100%; height: auto; }
+.diagram button { font: inherit; font-size: 14px; color: var(--fg); background: var(--code); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; margin-bottom: 8px; cursor: pointer; }
