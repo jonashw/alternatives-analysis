@@ -1,4 +1,5 @@
-// Renders docs/model/*.mmd (Mermaid sources) to docs/model/*.png. Run by hand after changing a source:
+// Renders docs/model/*.mmd (Mermaid sources) to docs/model/*.png. The page draws the sources live (build/diagrams.js); the PNGs are only
+// the fallback when scripts are off, and what the Markdown shows. Run by hand after changing a source:
 //   node build/render-model.cjs [name ...]
 // Needs Playwright with Chromium and network access to the Mermaid library. The site build does not run it;
 // the PNGs are committed beside their sources.

@@ -195,4 +195,4 @@ Sources for the method as a whole are listed in the [General](https://alternativ
 - Lahdelma, R., Hokkanen, J. and Salminen, P. (1998). "SMAA: Stochastic multiobjective acceptability analysis." *European Journal of Operational Research* 106(1), 137–143. Simulating weights and uncertain scores together.
 - Triantaphyllou, E. and Sánchez, A. (1997). "A sensitivity analysis approach for some deterministic multi-criteria decision-making methods." *Decision Sciences* 28(1), 151–194. The most critical criterion and the most critical score.
 
-The diagram sources are the `.mmd` files beside the pictures, for example [high-level.mmd](/model/high-level.mmd).
+The diagram sources are the `.mmd` files beside the pictures, for example [high-level.mmd](/model/high-level.mmd). This page draws them with Mermaid in your light or dark colours; each starts shrunk to fit, and its button shows it at full size.
