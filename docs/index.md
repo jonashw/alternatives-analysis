@@ -2,6 +2,16 @@
 
 A decision-matrix-driven decision record: the decision is the output of a weighted comparison of viable alternatives, not an assertion made up front.
 
+### When an analysis is warranted
+
+An analysis starts when a stakeholder has a need that is not being met and the way to meet it is unclear. Five yes or no tests decide whether that need warrants one: two about the probability of choosing wrong, and three about the cost of being wrong.
+
+[![A flowchart. Start: a stakeholder has a need that is not being met. If an earlier analysis or decision covers it and still holds, point to it. If the situation has changed, write a new analysis that supersedes the old one. Otherwise ask the two probability tests, Novelty and Conflict. If both are clearly no, no analysis: an established approach is reused and nobody is pulling another way. Otherwise ask the three cost tests, Reach, Reversibility, and Commitment. If all three are clearly no, no analysis: being wrong is cheap, so try it and adjust. Otherwise run the analysis before committing. A maybe is a missing fact: find it if that is cheap, and if not, the maybe counts.](/model/when-to-run.png)](/model/when-to-run.png)
+
+The reasoning behind these tests, and the model of what an analysis is made of, are on the **[Model](https://alternatives.jonashw.dev/model.md)** page.
+
+### The specification
+
 The specification comes in three variants. Pick the one that fits the decision:
 
 - **[Software](https://alternatives.jonashw.dev/software.md)** (primary): contextualized to software architecture and engineering decisions.
