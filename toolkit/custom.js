@@ -240,7 +240,7 @@ export const check = json => {
     if (v.length > LIMITS.text) err(where + ' is ' + v.length + ' characters; the limit is ' + LIMITS.text + '.');
     return v.trim();
   };
-  const known = ['title', 'key', 'question', 'more', 'noun', 'classify', 'sort', 'questions', 'criteria', 'alternatives', 'draftWeights', 'mustHaves', 'parts'];
+  const known = ['title', 'key', 'question', 'more', 'noun', 'classify', 'sort', 'questions', 'criteria', 'alternatives', 'draftWeights', 'mustHaves', 'parts', 'tensions'];
   Object.keys(json).filter(k => !known.includes(k)).forEach(k => warnings.push('Left out "' + k + '": the page doesn\'t use it from a pasted set.'));
 
   const out = {};
@@ -280,9 +280,42 @@ export const check = json => {
     if (c.status !== undefined) { if (['mustHave', 'want', 'none'].includes(c.status)) o.status = c.status; else err(where + '.status must be "mustHave", "want" or "none".'); }
     if (c.deadline !== undefined) { if (c.deadline === true) o.deadline = true; else err(where + '.deadline must be true, or left out.'); }
     if (c.floor !== undefined) { if ([1, 2, 3, 4, 5].includes(c.floor)) o.floor = c.floor; else err(where + '.floor must be a whole number from 1 to 5.'); }
+    // What each score means for this requirement, in its own words: { "1": "...", "3": "...", "5": "..." }. As a must-have the row then asks
+    // "What is the least you would accept?" and shows these words, never the numbers.
+    if (c.anchors !== undefined) {
+      const a = c.anchors, keys = a && typeof a === 'object' && !Array.isArray(a) ? Object.keys(a) : [];
+      if (keys.length < 2 || !keys.every(k => ['1', '2', '3', '4', '5'].includes(k))) err(where + '.anchors must name at least 2 of the scores "1" to "5", each with its meaning in words.');
+      else { o.anchors = {}; keys.sort().forEach(k => { o.anchors[k] = text(a[k], where + '.anchors.' + k, true); }); }
+    }
+    // The requirement states an exact figure. As a must-have the row asks whether the figure is a hard line or a draft to confirm.
+    if (c.threshold !== undefined) { if (c.threshold === true) o.threshold = true; else err(where + '.threshold must be true, or left out.'); }
+    // The alternatives this requirement removes when it is a must-have. Shown after the result only, for the owner to accept or revise.
+    if (c.removes !== undefined) {
+      if (!Array.isArray(c.removes) || !c.removes.length || c.removes.length > LIMITS.alternatives) err(where + '.removes must be a list of 1 to ' + LIMITS.alternatives + ' alternative names.');
+      else o.removes = c.removes.map((a, j) => text(a, where + '.removes[' + j + ']', true) || '');
+    }
     if (c.scores !== undefined) o.scores = c.scores;
     return o;
   });
+  // Pairs of requirements that pull against each other: { id, a, b, text, options: [{ id, label, means }] }. Asked only if both become must-haves.
+  if (json.tensions !== undefined) {
+    if (!Array.isArray(json.tensions) || json.tensions.length > LIMITS.questions) err('tensions must be a list of at most ' + LIMITS.questions + '.');
+    else { const seenT = new Set();
+      out.tensions = json.tensions.map((t, i) => { const w = 'tensions[' + i + ']';
+        if (!t || typeof t !== 'object' || !okId(t.id) || seenT.has(t.id)) err(w + '.id must be a short code, used once.');
+        if (t) seenT.add(t.id);
+        for (const k of ['a', 'b']) if (!t || !ids.has(t[k])) err(w + '.' + k + ' must be a criterion id.');
+        if (t && t.a === t.b) err(w + ' must name two different criteria.');
+        const o = { id: t && t.id, a: t && t.a, b: t && t.b, text: text(t && t.text, w + '.text', true) };
+        const opts = t && t.options;
+        if (!Array.isArray(opts) || opts.length < 2 || opts.length > LIMITS.options) { err(w + '.options must be a list of 2 to ' + LIMITS.options + ' answers, each { id, label, means }.'); o.options = []; }
+        else { const seen = new Set();
+          o.options = opts.map((p, j) => { const pw = w + '.options[' + j + ']';
+            if (!p || !okId(p.id) || seen.has(p.id)) err(pw + '.id must be a short code, used once in the question.');
+            if (p) seen.add(p.id);
+            return { id: p && p.id, label: text(p && p.label, pw + '.label', true), means: text(p && p.means, pw + '.means', true) }; }); }
+        return o; }); }
+  }
 
   const scoreList = (v, n, where) => {
     if (!Array.isArray(v) || v.length !== n || !v.every(x => typeof x === 'number' && x >= 0 && x <= 5)) {

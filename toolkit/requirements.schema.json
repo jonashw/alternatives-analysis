@@ -13,6 +13,15 @@
     "noun": { "$ref": "#/$defs/text", "description": "List only: what the items are, plural. Default \"criteria\"." },
     "classify": { "const": true, "description": "For a list without alternatives: open with the Classify step (must-have, want, not sure, not needed) before any options exist. This is how a decision owner first meets draft requirements." },
     "sort": { "const": true, "description": "Older name for classify. Still read; write classify." },
+    "tensions": {
+      "type": "array", "maxItems": 6,
+      "description": "Optional. Pairs of requirements that pull against each other. Each is asked on the Classify step only if both become must-haves.",
+      "items": { "type": "object", "required": ["id", "a", "b", "text", "options"], "additionalProperties": false,
+        "properties": { "id": { "type": "string" }, "a": { "type": "string", "description": "A criterion id." }, "b": { "type": "string", "description": "Another criterion id." },
+          "text": { "$ref": "#/$defs/text", "description": "The question to ask." },
+          "options": { "type": "array", "minItems": 2, "maxItems": 6, "items": { "type": "object", "required": ["id", "label", "means"], "additionalProperties": false,
+            "properties": { "id": { "type": "string" }, "label": { "$ref": "#/$defs/text" }, "means": { "$ref": "#/$defs/text" } } } } } }
+    },
     "questions": {
       "type": "array", "maxItems": 6, "description": "Optional. Other questions, asked in their own step on the Classify step, each answer saying what it does. Every question also offers None of these and It's complicated (with a note) unless switched off. The older two-answer form (a, aMeans, b, bMeans) is still read.",
       "items": { "type": "object", "required": ["id", "text"],
@@ -39,6 +48,9 @@
           "fall": { "$ref": "#/$defs/text", "description": "Optional. What falling short on this requirement means, in plain words, shown on the Classify step." },
           "without": { "$ref": "#/$defs/text", "description": "Optional. The take-it-away test: one concrete moment where everything else works but this is missing, in plain words. The Classify row shows it after \"Without it:\" and asks \"Would you still go ahead?\" (No: must-have. Yes, but I'd mind: want. Yes: not needed.)" },
           "status": { "enum": ["mustHave", "want", "none"], "description": "Optional. Where this requirement stands in the decision record today: a must-have, a want, or not part of it (none). If the owner classifies it differently, the Classify row asks them to keep it or confirm the change, and the copied result says which." },
+          "anchors": { "type": "object", "minProperties": 2, "propertyNames": { "enum": ["1", "2", "3", "4", "5"] }, "additionalProperties": { "$ref": "#/$defs/text" }, "description": "Optional. What each score means for this requirement, in its own words, for at least two of the scores 1 to 5. As a must-have, the Classify row asks \"What is the least you would accept?\" and shows these words, never the numbers; the answer sets the pass line." },
+          "threshold": { "const": true, "description": "Optional. The requirement states an exact figure. As a must-have, the Classify row asks whether the figure is a hard line or a draft to confirm." },
+          "removes": { "type": "array", "minItems": 1, "maxItems": 12, "items": { "$ref": "#/$defs/text" }, "description": "Optional. The alternatives this requirement removes when it is a must-have. Shown on the Result step only, never during Classify, for the owner to accept or revise." },
           "deadline": { "const": true, "description": "Optional. The requirement is a date. As a must-have, the Classify step warns that a date can steer a long-term choice." },
           "floor": { "type": "integer", "minimum": 1, "maximum": 5, "description": "Optional. The score an option needs to pass this requirement as a must-have. Default 3; the owner can change it on the page." },
           "fromDraft": { "type": "string", "pattern": "^NEW[0-9]{1,3}$", "description": "Optional. The draft id (NEW1) the owner gave this requirement with Add requirement on the page; the draft's sorting and answers carry over to this id." }
