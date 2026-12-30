@@ -1,44 +1,8 @@
 # The Alternatives Analysis Model
 
-An alternatives analysis answers two questions in order: what do the stakeholders need, and which alternative best meets those needs? This page is the model behind the specification. It starts with when an analysis is warranted, then describes an analysis in plain words, and then shows the things it is made of, how they relate, and what each one does.
+An alternatives analysis answers two questions in order: what do the stakeholders need, and which alternative best meets those needs? This page is the model behind the specification. It describes an analysis in plain words, and then shows the things it is made of, how they relate, and what each one does.
 
-## When an analysis is warranted
-
-An analysis starts when a stakeholder has a need that is not being met and the way to meet it is unclear. Not every such need warrants one. Five yes or no tests decide: two about the probability of choosing wrong, and three about the cost of being wrong.
-
-[![A flowchart. Start: a stakeholder has a need that is not being met. If an earlier analysis or decision covers it and still holds, point to it. If the situation has changed, write a new analysis that supersedes the old one. Otherwise ask the two probability tests, Novelty and Conflict. If both are clearly no, no analysis: an established approach is reused and nobody is pulling another way. Otherwise ask the three cost tests, Reach, Reversibility, and Commitment. If all three are clearly no, no analysis: being wrong is cheap, so try it and adjust. Otherwise run the analysis before committing. A maybe is a missing fact: find it if that is cheap, and if not, the maybe counts.](/model/when-to-run.png)](/model/when-to-run.png)
-
-*When to run an analysis. A maybe is a missing fact. Find the fact if that is cheap. If it is not, the maybe counts, because not being able to tell is what an analysis is for.*
-
-### Why these tests
-
-An analysis is worth its cost when the expected cost of choosing wrong is larger than the cost of the analysis:
-
-$$V_{AA} = p_w \cdot C_w - C_{AA}$$
-
-| Symbol | Meaning |
-|---|---|
-| $V_{AA}$ | Value of running the analysis |
-| $p_w$ | Probability of choosing wrong without it, from 0 to 1 |
-| $C_w$ | Cost of being wrong, in money, time, or trust |
-| $C_{AA}$ | Cost of doing the analysis, in the same unit as $C_w$ |
-
-Run the analysis when $p_w \cdot C_w > C_{AA}$. Nobody measures those quantities before a decision, so the five tests in the flowchart stand in for them.
-
-The same rule can be scored. Answer each test 0 for no, 0.5 for maybe, and 1 for yes. Within a side, the strongest test sets the score. Across the two sides, the scores multiply:
-
-| Score | Is the largest of |
-|---|---|
-| $p_w$ | Novelty, Conflict |
-| $C_w$ | Reach, Reversibility, Commitment |
-
-Run the analysis when:
-
-$$p_w \cdot C_w \ge 0.25$$
-
-The scores and the 0.25 line are conventions, like a risk matrix. They put the tests in order. They are not measurements. The line stands in for the cost of the analysis: at 0.25, a maybe on each side is enough.
-
-The idea is the value of information from decision analysis (Howard 1966). Before an analysis there are no alternatives or scores to compute it from, so the tests approximate it.
+<p class="info" role="note"><strong>Info.</strong> This page takes it as given that an analysis is warranted. <a href="/#when-an-analysis-is-warranted">When an analysis is warranted</a> is on the main page, with its flowchart. The reasoning behind its five tests is under <a href="#why-the-five-tests">Why the five tests</a>, further down this page.</p>
 
 ## The model in plain words
 
@@ -69,7 +33,7 @@ The eight parts group like this:
 
 ## The model
 
-With that context, here is the whole model in one picture: the eight parts from the table above, what each holds, what each does, and how they relate.
+Here is the whole model in one picture: the eight parts from the table above, what each holds, what each does, and how they relate.
 
 [![The high-level model as a class diagram. An AlternativesAnalysis starts with one or more Stakeholders, who voice Requirements and rank the wants into a Priority. It assembles two or more Alternatives. Each Alternative is judged in an Evaluation, with the Requirements as the yardstick and the Priority as the weights. The highest total becomes the Proposal, which Confidence tests. A Decision by the accountable Stakeholder accepts or overrides the Proposal.](/model/high-level.png)](/model/high-level.png)
 
@@ -153,6 +117,36 @@ One must-have result per must-have, one score per want, and a total derived from
 ### Outcome
 
 [![The Outcome namespace: a derived Proposal with the recommended alternative, the runner-up, and a confidence. A Decision with outcome accepted or overridden, the chosen alternative, a reason required when overridden, and the date.](/model/namespace-outcome.png)](/model/namespace-outcome.png)
+
+## Why the five tests
+
+An analysis is worth its cost when the expected cost of choosing wrong is larger than the cost of the analysis:
+
+$$V_{AA} = p_w \cdot C_w - C_{AA}$$
+
+| Symbol | Meaning |
+|---|---|
+| $V_{AA}$ | Value of running the analysis |
+| $p_w$ | Probability of choosing wrong without it, from 0 to 1 |
+| $C_w$ | Cost of being wrong, in money, time, or trust |
+| $C_{AA}$ | Cost of doing the analysis, in the same unit as $C_w$ |
+
+Run the analysis when $p_w \cdot C_w > C_{AA}$. Nobody measures those quantities before a decision, so the five tests stand in for them.
+
+The same rule can be scored. Answer each test 0 for no, 0.5 for maybe, and 1 for yes. Within a side, the strongest test sets the score. Across the two sides, the scores multiply:
+
+| Score | Is the largest of |
+|---|---|
+| $p_w$ | Novelty, Conflict |
+| $C_w$ | Reach, Reversibility, Commitment |
+
+Run the analysis when:
+
+$$p_w \cdot C_w \ge 0.25$$
+
+The scores and the 0.25 line are conventions, like a risk matrix. They put the tests in order. They are not measurements. The line stands in for the cost of the analysis: at 0.25, a maybe on each side is enough.
+
+The idea is the value of information from decision analysis (Howard 1966). Before an analysis there are no alternatives or scores to compute it from, so the tests approximate it.
 
 ## Words this page uses
 

@@ -8,6 +8,8 @@ An analysis starts when a stakeholder has a need that is not being met and the w
 
 [![A flowchart. Start: a stakeholder has a need that is not being met. If an earlier analysis or decision covers it and still holds, point to it. If the situation has changed, write a new analysis that supersedes the old one. Otherwise ask the two probability tests, Novelty and Conflict. If both are clearly no, no analysis: an established approach is reused and nobody is pulling another way. Otherwise ask the three cost tests, Reach, Reversibility, and Commitment. If all three are clearly no, no analysis: being wrong is cheap, so try it and adjust. Otherwise run the analysis before committing. A maybe is a missing fact: find it if that is cheap, and if not, the maybe counts.](/model/when-to-run.png)](/model/when-to-run.png)
 
+*A maybe is a missing fact. Find the fact if that is cheap. If it is not, the maybe counts, because not being able to tell is what an analysis is for.*
+
 The reasoning behind these tests, and the model of what an analysis is made of, are on the **[Model](https://alternatives.jonashw.dev/model.md)** page.
 
 ### The specification
